@@ -2429,6 +2429,100 @@ class TestTopologyFromPdbCustomSubstructures:
         assert sorted(sym_bonds) == [(2, 3), (2, 4), (9, 10), (9, 13)]
 
 
+class TestBoundingSphere:
+    def _topology_with_positions(self, positions_nm: np.ndarray) -> Topology:
+        argon = Molecule.from_smiles("[Ar]")
+        top = Topology.from_molecules([argon] * len(positions_nm))
+        top.set_positions(Quantity(positions_nm, unit.nanometer))
+        return top
+
+    def test_no_positions_raises(self):
+        top = Topology.from_molecules([Molecule.from_smiles("[Ar]")])
+        with pytest.raises(MissingConformersError):
+            top.bounding_sphere_diameter()
+
+    def test_single_atom(self):
+        top = self._topology_with_positions(np.array([[0.0, 0.0, 0.0]]))
+        assert top.bounding_sphere_diameter().m_as(unit.nanometer) == pytest.approx(0.0, abs=1e-10)
+
+    def test_two_atoms(self):
+        # 3-4-5 triangle, diameter should be exactly 5 nm
+        positions = np.array([[0.0, 0.0, 0.0], [3.0, 4.0, 0.0]])
+        top = self._topology_with_positions(positions)
+        assert top.bounding_sphere_diameter().m_as(unit.nanometer) == pytest.approx(5.0)
+
+    def test_equilateral_triangle(self):
+        # Min sphere is the circumsphere — all 3 vertices on the boundary
+        # Side 2 nm, circumdiameter = 4/sqrt(3) nm
+        positions = np.array(
+            [
+                [1.0, 0.0, 0.0],
+                [-1.0, 0.0, 0.0],
+                [0.0, np.sqrt(3.0), 0.0],
+            ]
+        )
+        top = self._topology_with_positions(positions)
+        expected = 4.0 / np.sqrt(3.0)
+        assert top.bounding_sphere_diameter().m_as(unit.nanometer) == pytest.approx(expected, rel=1e-6)
+
+    def test_regular_tetrahedron(self):
+        # All 4 vertices on the min sphere
+        # Edge length = 2*sqrt(2) nm, circumdiameter = 2*sqrt(3) nm
+        positions = np.array(
+            [
+                [1.0, 1.0, 1.0],
+                [1.0, -1.0, -1.0],
+                [-1.0, 1.0, -1.0],
+                [-1.0, -1.0, 1.0],
+            ]
+        )
+        top = self._topology_with_positions(positions)
+        expected = 2.0 * np.sqrt(3.0)
+        assert top.bounding_sphere_diameter().m_as(unit.nanometer) == pytest.approx(expected, rel=1e-6)
+
+    def test_sphere_surface(self):
+        # Points on a sphere — min sphere diameter equals 2 * radius exactly
+        rng = np.random.default_rng(2024)
+        n, radius = 500, 4.0
+        phi = np.arccos(rng.uniform(-1.0, 1.0, n))
+        theta = rng.uniform(0.0, 2 * np.pi, n)
+        positions = radius * np.column_stack(
+            [
+                np.sin(phi) * np.cos(theta),
+                np.sin(phi) * np.sin(theta),
+                np.cos(phi),
+            ]
+        )
+        top = self._topology_with_positions(positions)
+        assert top.bounding_sphere_diameter().m_as(unit.nanometer) == pytest.approx(2 * radius, rel=1e-4)
+
+    @pytest.mark.slow
+    @pytest.mark.timeout(10)
+    def test_50k_atoms_all_on_convex_hull(self):
+        """50k atoms on a sphere surface — worst case: ConvexHull gives no reduction."""
+        import time
+
+        rng = np.random.default_rng(2024)
+        n, radius = 50_000, 5.0
+        phi = np.arccos(rng.uniform(-1.0, 1.0, n))
+        theta = rng.uniform(0.0, 2 * np.pi, n)
+        positions = radius * np.column_stack(
+            [
+                np.sin(phi) * np.cos(theta),
+                np.sin(phi) * np.sin(theta),
+                np.cos(phi),
+            ]
+        )
+        top = self._topology_with_positions(positions)
+
+        t0 = time.perf_counter()
+        diameter = top.bounding_sphere_diameter()
+        elapsed = time.perf_counter() - t0
+
+        assert elapsed < 10.0, f"took {elapsed:.2f}s for {n} hull atoms"
+        assert diameter.m_as(unit.nanometer) == pytest.approx(2 * radius, rel=1e-3)
+
+
 class TestMixedTopology:
     def test_reinitialized_mixed_topology(self, mixed_topology):
         copied = Topology(mixed_topology)
