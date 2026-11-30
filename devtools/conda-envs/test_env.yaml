@@ -11,13 +11,13 @@ dependencies:
   - xmltodict
   - python-constraint2
   - openmm >=7.6
-  - openff-forcefields >=2023.05.1
+  - openff-forcefields >=2026.11
   - openff-units
   - openff-amber-ff-ports
   - openff-utilities >=0.1.5
   - openff-interchange-base >=0.5
-  - openff-nagl-base >=0.4.0
-  - openff-nagl-models >=0.3.0
+  - openff-nagl-base >=0.5.0
+  - openff-nagl-models >=2025
     # Toolkit-specific
   - ambertools >=22
   - rdkit >=2025
