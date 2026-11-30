@@ -42,7 +42,7 @@ optional-dependencies.test = [
   "msgpack",
   "nglview",
   "pydantic",
-  "pymongo==4.20.1",      # un-pin when not looking at testpypi
+  "pymongo",
   "pytest>=6",
   "pytest-randomly",
   "pytest-rerunfailures",
