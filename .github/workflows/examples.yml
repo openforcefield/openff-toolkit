@@ -41,7 +41,7 @@ jobs:
             python=${{ matrix.python-version }}
 
       - name: Install package
-        run: python -m pip install .
+        run: python -m pip install . --no-deps
 
       - name: Environment Information
         run: |
