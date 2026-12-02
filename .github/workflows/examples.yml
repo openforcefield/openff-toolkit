@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'schedule' && '["ubuntu-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
         python-version: [ "3.12", "3.14" ]
 
     env:
