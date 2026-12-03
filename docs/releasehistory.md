@@ -6,9 +6,7 @@ Releases follow the `major.minor.micro` scheme recommended by [PEP440](https://w
 * `minor` increments add features but do not break API compatibility
 * `micro` increments represent bugfix releases or improvements in documentation
 
-## Current development
-
-### API-breaking changes
+## 0.19.1
 
 ### Behavior changes
 
@@ -17,21 +15,24 @@ Releases follow the `major.minor.micro` scheme recommended by [PEP440](https://w
 
 ### Bugfixes
 
+- [PR #2230](https://github.com/openforcefield/openff-toolkit/pull/2230): `AmberToolsToolkitWrapper.toolkit_version` now falls back to `"Unknown"` instead of raising an error when the AmberTools version cannot be determined.
 - [PR #2234](https://github.com/openforcefield/openff-toolkit/pull/2234): Fixes some deprecation warnings thrown by using deprecated Pydantic V1 methods in tests.
 - [PR #2236](https://github.com/openforcefield/openff-toolkit/pull/2236): Fixes a rare case in which force field files with similar names were incorrectly loaded.
 
 ### Tests updated
 
 - [PR #2238](https://github.com/openforcefield/openff-toolkit/pull/2238): Run tests on Python 3.14.
+- [PR #2229](https://github.com/openforcefield/openff-toolkit/pull/2229): Add `pytest-timeout` to conda and deployment test environments.
 
 ### Improved documentation and warnings
 
 - [PR #2250](https://github.com/openforcefield/openff-toolkit/pull/2250): Documents that `ForceField`, `ForceField.parse_sources` and `ForceField.parse_smirnoff_from_source` accept a string containing OFFXML content in addition to file paths and file-like objects. Resolves [Issue #2021](https://github.com/openforcefield/openff-toolkit/issues/2021).
-- [PR #2248](https://github.com/openforcefield/openff-toolkit/pull/2248): Add initial AI policy.
+- [PR #2248](https://github.com/openforcefield/openff-toolkit/pull/2248), [PR #2252](https://github.com/openforcefield/openff-toolkit/pull/2252): Add initial AI policy.
 
 ### Miscellaneous improvements
 
 - [PR #2251](https://github.com/openforcefield/openff-toolkit/pull/2251): Use `python-constraint2` package in place of outdated `python-constraint`.
+- [PR #2261](https://github.com/openforcefield/openff-toolkit/pull/2261): Add automation for publishing packages to PyPI.
 
 ## 0.19.0
 
