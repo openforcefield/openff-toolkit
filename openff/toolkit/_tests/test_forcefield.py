@@ -1698,7 +1698,7 @@ class TestForceField(_ForceFieldFixtures):
         ffs = get_available_force_fields()
 
         for ff1, ff2 in itertools.combinations(ffs, 2):
-            assert hash(ff1) != hash(ff2)
+            assert hash(ff1) != hash(ff2), f"Hashes equal (when they shouldn't) for force fields {ff1=} and {ff2=}"
 
     def test_hash_cosmetic(self, force_field):
         """Test that adding a cosmetic attribute does not change the hash"""
