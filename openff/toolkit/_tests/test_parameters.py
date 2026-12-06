@@ -168,6 +168,47 @@ class TestParameterAttribute:
 
         assert isinstance(MyParameter.attr, ParameterAttribute)
 
+    def test_delete_attribute(self):
+        """ParameterAttribute supports deletion via del and delattr (Issue #1680)."""
+
+        class MyParameter:
+            attr_required = ParameterAttribute()
+            attr_optional = ParameterAttribute(default=2)
+            attr_indexed = IndexedParameterAttribute(default=None)
+
+        my_par = MyParameter()
+        my_par.attr_required = 10
+        my_par.attr_optional = 5
+        my_par.attr_indexed = [1, 2]
+
+        # Deleting a required attribute removes it so subsequent access or deletion raises AttributeError.
+        del my_par.attr_required
+        with pytest.raises(AttributeError):
+            _ = my_par.attr_required
+        with pytest.raises(AttributeError):
+            del my_par.attr_required
+
+        # Deleting an optional attribute resets access back to its default value.
+        delattr(my_par, "attr_optional")
+        assert my_par.attr_optional == 2
+        with pytest.raises(AttributeError):
+            delattr(my_par, "attr_optional")
+
+        # Subclasses such as IndexedParameterAttribute inherit __delete__.
+        del my_par.attr_indexed
+        assert my_par.attr_indexed is None
+
+        # Regression test for BondHandler from Issue #1680.
+        handler = BondHandler(version=0.4)
+        assert handler.fractional_bondorder_method == "AM1-Wiberg"
+        delattr(handler, "fractional_bondorder_method")
+        assert not hasattr(handler, "_fractional_bondorder_method")
+        assert handler.fractional_bondorder_method == BondHandler.fractional_bondorder_method.default
+
+        handler.fractional_bondorder_method = "AM1-Wiberg"
+        del handler.fractional_bondorder_method
+        assert not hasattr(handler, "_fractional_bondorder_method")
+
 
 class TestIndexedParameterAttribute:
     """Tests for the IndexedParameterAttribute descriptor."""
