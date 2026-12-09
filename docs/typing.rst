@@ -83,7 +83,7 @@ During ``System`` creation, each ``ParameterHandler`` registered to a ``ForceFie
 Parameter I/O Handlers
 ~~~~~~~~~~~~~~~~~~~~~~
 
-``ParameterIOHandler`` objects handle reading and writing of serialzied SMIRNOFF data sources.
+``ParameterIOHandler`` objects handle reading and writing of serialized SMIRNOFF data sources.
 
 .. currentmodule:: openff.toolkit.typing.engines.smirnoff.io
 .. autosummary::
