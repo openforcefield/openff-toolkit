@@ -3,13 +3,13 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import pytest
-from openff.toolkit import Molecule, Topology
-
 from openff.pablo._pdb import topology_from_pdb
 from openff.pablo._tests.utils import get_test_data_path
 from openff.pablo._utils import sort_tuple
 from openff.pablo.ccd._ccdcache import CcdCache
 from openff.pablo.residue import ResidueDefinition
+
+from openff.toolkit import Molecule, Topology
 
 FAST_PDBS: list[tuple[str, str, list[ResidueDefinition]]] = [
     (
@@ -224,13 +224,10 @@ def test_polymers_smiles(
     jsontopfile: Path = pdbfile.with_suffix(".topology.json")
     monomersfile: Path = pdbfile.with_suffix(".monomers.smiles.json")
     all_smiles = [
-        (key, smiles)
-        for key, smiles_list in json.loads(monomersfile.read_text()).items()
-        for smiles in smiles_list
+        (key, smiles) for key, smiles_list in json.loads(monomersfile.read_text()).items() for smiles in smiles_list
     ]
     additional_definitions = [
-        ResidueDefinition.anon_from_smiles_marked_nonleaving(smiles, description=key)
-        for key, smiles in all_smiles
+        ResidueDefinition.anon_from_smiles_marked_nonleaving(smiles, description=key) for key, smiles in all_smiles
     ]
     return polymers(
         additional_definitions,
@@ -260,10 +257,7 @@ def polymers(
     atom_order_warnings = [
         warning
         for warning in recwarn
-        if (
-            "Input PDB has an atom ordering that cannot be represented in an OpenFF Topology"
-            in str(warning.message)
-        )
+        if ("Input PDB has an atom ordering that cannot be represented in an OpenFF Topology" in str(warning.message))
     ]
     if len(atom_order_warnings) > 0:
         pytest.xfail("This JSONtop was mangled by the openff toolkit")
@@ -299,19 +293,12 @@ def _identical_up_to_kekulization(mol_a: Molecule, mol_b: Molecule) -> bool:
     different Kekule structures of the same aromatic ring are accepted even if
     the molecules were assigned aromaticity with different models.
     """
-    if [atom.formal_charge for atom in mol_a.atoms] != [
-        atom.formal_charge for atom in mol_b.atoms
-    ]:
+    if [atom.formal_charge for atom in mol_a.atoms] != [atom.formal_charge for atom in mol_b.atoms]:
         return False
 
-    bonds_a = {
-        sort_tuple((bond.atom1_index, bond.atom2_index)): bond for bond in mol_a.bonds
-    }
-    bonds_b = {
-        sort_tuple((bond.atom1_index, bond.atom2_index)): bond for bond in mol_b.bonds
-    }
+    bonds_a = {sort_tuple((bond.atom1_index, bond.atom2_index)): bond for bond in mol_a.bonds}
+    bonds_b = {sort_tuple((bond.atom1_index, bond.atom2_index)): bond for bond in mol_b.bonds}
     return bonds_a.keys() == bonds_b.keys() and all(
-        bond_a.bond_order == bonds_b[idcs].bond_order
-        or (bond_a.is_aromatic and bonds_b[idcs].is_aromatic)
+        bond_a.bond_order == bonds_b[idcs].bond_order or (bond_a.is_aromatic and bonds_b[idcs].is_aromatic)
         for idcs, bond_a in bonds_a.items()
     )

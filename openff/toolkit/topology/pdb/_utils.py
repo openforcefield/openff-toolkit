@@ -3,7 +3,6 @@ from collections import defaultdict
 from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from typing import (
     Any,
-    DefaultDict,
     Literal,
     TypeGuard,
     no_type_check,
@@ -14,31 +13,31 @@ import rdkit
 import rdkit.Chem
 import rdkit.Chem.Draw
 import rdkit.Chem.rdDepictor
+from openff.pablo.exceptions import PabloError
+from openff.units import unit
+from pint import Quantity
+from rdkit.Chem.rdChemReactions import ReactionFromSmarts
+
 from openff.toolkit import Molecule
 from openff.toolkit.topology import Atom
 from openff.toolkit.topology._mm_molecule import _SimpleMolecule
 from openff.toolkit.topology.molecule import MoleculeLike
 from openff.toolkit.utils import UndefinedStereochemistryError
 from openff.toolkit.utils.exceptions import InvalidAtomMetadataError
-from openff.units import unit
-from pint import Quantity
-from rdkit.Chem.rdChemReactions import ReactionFromSmarts
-
-from openff.pablo.exceptions import PabloError
 
 __all__ = [
-    "default_dict",
-    "unwrap",
-    "sort_tuple",
-    "flatten",
-    "with_neighbours",
-    "float_or_unknown",
-    "dec_hex",
+    "__UNSET__",
+    "assign_stereochemistry_from_3d",
     "charge_int_or_none",
     "cryst_to_box_vectors",
-    "assign_stereochemistry_from_3d",
-    "__UNSET__",
     "dbg",
+    "dec_hex",
+    "default_dict",
+    "flatten",
+    "float_or_unknown",
+    "sort_tuple",
+    "unwrap",
+    "with_neighbours",
 ]
 
 logger = logging.getLogger(__name__)
@@ -60,8 +59,8 @@ def dbg[T](o: T, msg: str = "{}") -> T:
 def default_dict[K: Hashable, T, U](
     default_factory: Callable[[], T],
     map: Mapping[K, U] = {},
-) -> DefaultDict[K, T | U]:
-    dd: DefaultDict[K, T | U] = defaultdict(default_factory)
+) -> defaultdict[K, T | U]:
+    dd: defaultdict[K, T | U] = defaultdict(default_factory)
     dd.update(map)
     return dd
 
@@ -316,8 +315,7 @@ def assign_stereochemistry_from_3d(molecule: MoleculeLike):
                     stereochemistry = "S"
                 else:
                     raise UndefinedStereochemistryError(
-                        "In from_pdb: Expected atom stereochemistry of R or S. "
-                        f"Got {stereo_code} instead.",
+                        f"In from_pdb: Expected atom stereochemistry of R or S. Got {stereo_code} instead.",
                     )
             offatom._stereochemistry = stereochemistry
 
@@ -353,7 +351,7 @@ def draw_molecule(
     width: int = -1,
     height: int = 300,
     highlight_atoms: list[int] | dict[int, Color] | None = None,
-    highlight_bonds: None | (list[BondIndices] | dict[BondIndices, Color]) = None,
+    highlight_bonds: list[BondIndices] | dict[BondIndices, Color] | None = None,
     atom_notes: dict[int, str] | None = None,
     bond_notes: dict[BondIndices, str] | None = None,
     deemphasize_atoms: list[int] | None = None,
@@ -422,14 +420,9 @@ def draw_molecule(
     except AttributeError:
         rdmol = rdkit.Chem.rdchem.Mol(molecule)
 
-    # Process color_by_element argument
+    # Set default for color_by_element argument
     if color_by_element is None:
         color_by_element = highlight_atoms is None and highlight_bonds is None
-
-    if color_by_element:
-        set_atom_palette = lambda draw_options: draw_options.useDefaultAtomPalette()
-    else:
-        set_atom_palette = lambda draw_options: draw_options.useBWAtomPalette()
 
     # Process explicit_hydrogens argument
     # If we need to remove atoms, create a map from the original indices to the
@@ -443,9 +436,7 @@ def draw_molecule(
         idx_map = {
             old: new
             for new, old in enumerate(
-                a.GetIdx()
-                for a in rdmol.GetAtoms()
-                if a.GetAtomicNum() != 1 and a.GetMass() != 1
+                a.GetIdx() for a in rdmol.GetAtoms() if a.GetAtomicNum() != 1 and a.GetMass() != 1
             )
         }
         rdmol = rdkit.Chem.RemoveHs(rdmol, updateExplicitCount=True)
@@ -457,9 +448,7 @@ def draw_molecule(
         highlight_atoms = []
         highlight_atom_colors = None
     elif isinstance(highlight_atoms, dict):
-        highlight_atom_colors = {
-            idx_map[i]: tuple(c) for i, c in highlight_atoms.items() if i in idx_map
-        }
+        highlight_atom_colors = {idx_map[i]: tuple(c) for i, c in highlight_atoms.items() if i in idx_map}
         highlight_atoms = list(highlight_atoms.keys())
     else:
         highlight_atoms = [idx_map[i] for i in highlight_atoms if i in idx_map]
@@ -515,7 +504,10 @@ def draw_molecule(
     # Construct the drawing object and get a handle to its options
     drawer = rdkit.Chem.Draw.MolDraw2DSVG(width, height)
     draw_options = drawer.drawOptions()
-    set_atom_palette(draw_options)
+    if color_by_element:
+        draw_options.useDefaultAtomPalette()
+    else:
+        draw_options.useBWAtomPalette()
     draw_options.setBondNoteColour((0.7, 0.7, 0.7))
 
     # Set the colors used for each element according to the emphasize_atoms and
@@ -525,9 +517,7 @@ def draw_molecule(
         draw_options.continuousHighlight = False
         draw_options.circleAtoms = False
         highlight_atoms += deemphasize_atoms
-        highlight_atom_colors = (
-            {} if highlight_atom_colors is None else highlight_atom_colors
-        )
+        highlight_atom_colors = {} if highlight_atom_colors is None else highlight_atom_colors
         highlight_atom_colors.update({i: (0.8, 0.8, 0.8) for i in deemphasize_atoms})
     else:
         draw_options.setHighlightColour((255 / 255, 202 / 255, 154 / 255))

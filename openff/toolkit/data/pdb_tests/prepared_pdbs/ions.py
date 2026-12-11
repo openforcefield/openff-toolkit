@@ -1,7 +1,7 @@
-from openff.toolkit import Molecule
+from openff.interchange.components._packmol import pack_box
 from openff.units import unit
 
-from openff.interchange.components._packmol import pack_box
+from openff.toolkit import Molecule
 
 water = Molecule.from_smiles("O")
 for i, atom in enumerate(water.atoms):

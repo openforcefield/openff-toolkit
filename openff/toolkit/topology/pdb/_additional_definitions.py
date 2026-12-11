@@ -72,11 +72,7 @@ def apply_additional_definitions(
     for k, match in enumerate(new_matches):
         for i in match.identified_atom_idcs:
             matches_by_atom[i].append(k)
-    overlapping_pairs = {
-        pair
-        for ks in matches_by_atom.values()
-        for pair in itertools.combinations(ks, 2)
-    }
+    overlapping_pairs = {pair for ks in matches_by_atom.values() for pair in itertools.combinations(ks, 2)}
     for a, b in sorted(overlapping_pairs):
         new_matches[a].check_agrees_with_where_overlaps(new_matches[b])
 
@@ -119,18 +115,14 @@ def _get_pdb_graph(
         atoms.update(match.index_to_atomdef.items())
         # Remove virtual sites from the list of atom idcs we'll add later
         for i in match.vsite_idcs:
-            assert i not in atoms, (
-                "Conect records to virtual sites should have already been filtered out"
-            )
+            assert i not in atoms, "Conect records to virtual sites should have already been filtered out"
             non_vsite_idcs.remove(i)
         # Update bond chemical info
         new_bonds = match.get_sorted_bond_map()
         for (i, j), bond in new_bonds.items():
             assert i < j, f"{i} >= {j}"
             if (i, j) in bonds and bonds[(i, j)] is not None:
-                assert bonds[i, j] == bond, (
-                    f"incompatible matches: {(i, j)=}: {bonds[i, j]=} != {bond}"
-                )
+                assert bonds[i, j] == bond, f"incompatible matches: {(i, j)=}: {bonds[i, j]=} != {bond}"
             graph.add_nodes_from([i, j], skip_existing=True)
             graph.add_edge(i, j, (i, j), tolerate_existing=True)
             bonds[i, j] = bond
@@ -145,7 +137,8 @@ def _get_pdb_graph(
 def _prettify_mapping(data: "PdbData", new_mapping: "AdditionalDefMatch") -> str:
     pad = math.ceil(math.log10(max(len(data.line_no), *data.line_no)))
     return ", ".join(
-        f"\n      {data.name[k]:>5} (idx{k:0>{pad}}@l{data.line_no[k]:0>{pad}}): <{v.symbol}{v.name!r}{' (leaving)' if v.leaving else ''}>"
+        f"\n      {data.name[k]:>5} (idx{k:0>{pad}}@l{data.line_no[k]:0>{pad}}): "
+        + f"<{v.symbol}{v.name!r}{' (leaving)' if v.leaving else ''}>"
         for k, v in sorted(new_mapping.index_to_atomdef.items())
     )
 
@@ -167,9 +160,7 @@ def _map_resdef_to_graph(
     """
 
     # Mappings can only agree if they identify the same atoms
-    mappings_by_atoms: defaultdict[frozenset[int], list[AdditionalDefMatch]] = (
-        defaultdict(list)
-    )
+    mappings_by_atoms: defaultdict[frozenset[int], list[AdditionalDefMatch]] = defaultdict(list)
     resdef_graphs = list(resdef._to_graphs())
     logger.debug(
         f"  {resdef.description} has {len(resdef_graphs)} graphs,"
@@ -190,8 +181,7 @@ def _map_resdef_to_graph(
             # Discard the new mapping if it would assign the same chemistry as
             # an existing mapping
             if any(
-                mapping.agrees_with(new_mapping)
-                for mapping in mappings_by_atoms[new_mapping.identified_atom_idcs]
+                mapping.agrees_with(new_mapping) for mapping in mappings_by_atoms[new_mapping.identified_atom_idcs]
             ):
                 continue
 
@@ -229,11 +219,7 @@ def _get_all_mappings(
         if new_atomdef.symbol == "":
             return True
         # Desymmetrize hydrogens
-        if (
-            new_atomdef.symbol == "H"
-            and data.element[pdb_idx].upper() == "H"
-            and desymm_a != desymm_b
-        ):
+        if new_atomdef.symbol == "H" and data.element[pdb_idx].upper() == "H" and desymm_a != desymm_b:
             return False
         # If this atom is unidentified, check the element matches the PDB file
         if old_atomdef is None:
@@ -258,13 +244,9 @@ def _get_all_mappings(
         return old_bonddef.order == new_bonddef.order
 
     n_resdef_neighbours_map = {
-        resdef_atom: sum(1 for _ in resdef_graph.neighbours(resdef_atom))
-        for resdef_atom in resdef_graph.nodes
+        resdef_atom: sum(1 for _ in resdef_graph.neighbours(resdef_atom)) for resdef_atom in resdef_graph.nodes
     }
-    n_pdb_neighbours_map = {
-        pdb_idx: sum(1 for _ in pdb_graph.neighbours(pdb_idx))
-        for pdb_idx in pdb_graph.nodes
-    }
+    n_pdb_neighbours_map = {pdb_idx: sum(1 for _ in pdb_graph.neighbours(pdb_idx)) for pdb_idx in pdb_graph.nodes}
 
     pdb_graph_desymm = pdb_graph.desymmetrize_leaf_nodes(
         key=lambda pdb_idx: data.element[pdb_idx].upper(),

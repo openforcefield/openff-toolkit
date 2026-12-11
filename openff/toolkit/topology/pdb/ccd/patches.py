@@ -15,18 +15,18 @@ from ._ccdcache import PEPTIDE_BOND
 
 __all__ = [
     "ACIDIC_PROTONS",
-    "BASIC_ATOMS",
     "ATOM_NAME_SYNONYMS",
-    "fix_caps",
+    "BASIC_ATOMS",
+    "add_dephosphorylated_5p_terminus",
+    "add_disulfide_crosslink",
+    "add_nh2_leaving_atom",
     "add_protonation_variants",
     "add_synonyms",
-    "disambiguate_alt_ids",
-    "add_disulfide_crosslink",
-    "add_dephosphorylated_5p_terminus",
-    "set_nucleotide_hop3_leaving",
-    "patch_his_sidechain_zwitterion",
     "delete_doubly_deprotonated_arginine",
-    "add_nh2_leaving_atom",
+    "disambiguate_alt_ids",
+    "fix_caps",
+    "patch_his_sidechain_zwitterion",
+    "set_nucleotide_hop3_leaving",
     "strip_linkless_leavers",
 ]
 
@@ -280,10 +280,7 @@ def add_disulfide_crosslink(res: ResidueDefinition) -> list[ResidueDefinition]:
     return [
         res.replace(
             crosslink=DISULFIDE_BOND,
-            atoms=[
-                atom if atom.name != "HG" else atom.replace(leaving=True)
-                for atom in res.atoms
-            ],
+            atoms=[atom if atom.name != "HG" else atom.replace(leaving=True) for atom in res.atoms],
         ),
     ]
 
@@ -323,8 +320,7 @@ def add_dephosphorylated_5p_terminus(res: ResidueDefinition) -> list[ResidueDefi
                 *(
                     bond
                     for bond in res.bonds
-                    if bond.atom1 not in phosphate_names
-                    and bond.atom2 not in phosphate_names
+                    if bond.atom1 not in phosphate_names and bond.atom2 not in phosphate_names
                 ),
             ),
             description=(
@@ -352,10 +348,7 @@ def set_nucleotide_hop3_leaving(res: ResidueDefinition) -> list[ResidueDefinitio
     ):
         return [
             res.replace(
-                atoms=(
-                    atom.replace(leaving=True) if atom.name == "HOP3" else atom
-                    for atom in res.atoms
-                ),
+                atoms=(atom.replace(leaving=True) if atom.name == "HOP3" else atom for atom in res.atoms),
             ),
         ]
     return [res]
@@ -366,12 +359,7 @@ def patch_his_sidechain_zwitterion(res: ResidueDefinition) -> list[ResidueDefini
     nd1_atom = res.name_to_atom.get("ND1", None)
     ne2_atom = res.name_to_atom.get("NE2", None)
 
-    if (
-        nd1_atom is not None
-        and nd1_atom.charge == 1
-        and ne2_atom is not None
-        and ne2_atom.charge == -1
-    ):
+    if nd1_atom is not None and nd1_atom.charge == 1 and ne2_atom is not None and ne2_atom.charge == -1:
         bonds: list[BondDefinition] = []
         nd1_ce1_bond: BondDefinition | None = None
         ne2_ce1_bond: BondDefinition | None = None
@@ -383,12 +371,7 @@ def patch_his_sidechain_zwitterion(res: ResidueDefinition) -> list[ResidueDefini
             else:
                 bonds.append(bond)
 
-        if (
-            nd1_ce1_bond is None
-            or nd1_ce1_bond.order != 2
-            or ne2_ce1_bond is None
-            or ne2_ce1_bond.order != 1
-        ):
+        if nd1_ce1_bond is None or nd1_ce1_bond.order != 2 or ne2_ce1_bond is None or ne2_ce1_bond.order != 1:
             raise PabloError(
                 "Zwitterionic histidine side chain detected but could not be corrected",
             )
@@ -403,11 +386,7 @@ def patch_his_sidechain_zwitterion(res: ResidueDefinition) -> list[ResidueDefini
                     atoms=[
                         nd1_atom.replace(charge=0),
                         ne2_atom.replace(charge=0),
-                        *(
-                            atom
-                            for atom in res.atoms
-                            if atom is not nd1_atom and atom is not ne2_atom
-                        ),
+                        *(atom for atom in res.atoms if atom is not nd1_atom and atom is not ne2_atom),
                     ],
                 ),
             ]

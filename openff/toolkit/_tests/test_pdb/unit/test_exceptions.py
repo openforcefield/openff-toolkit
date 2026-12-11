@@ -2,7 +2,6 @@ import io
 from collections.abc import Iterable, Sequence
 
 import pytest
-
 from openff.pablo import topology_from_pdb
 from openff.pablo._exceptions import create_pdb_residue_match_error
 from openff.pablo._matching import ResidueConectMismatch, ResidueMismatch
@@ -59,8 +58,7 @@ def mismatch(
 
 
 KEY = (
-    "Key: ← link to previous residue, × crosslink, → link to next residue,"
-    + " · not formed, *** several combinations"
+    "Key: ← link to previous residue, × crosslink, → link to next residue," + " · not formed, *** several combinations"
 )
 
 
@@ -274,9 +272,7 @@ def test_report_vicinal_disulfide_with_partial_leaving_fragment(
     # CYS 222 is missing OXT but not HXT, so no combination of linkages fits it
     pdb = "".join(
         line
-        for line in get_test_data_path("3cu9_vicinal_disulfide.pdb")
-        .read_text()
-        .splitlines(keepends=True)
+        for line in get_test_data_path("3cu9_vicinal_disulfide.pdb").read_text().splitlines(keepends=True)
         if " OXT CYS A 222" not in line
     )
 

@@ -2,9 +2,6 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 
 import pytest
-from openff.toolkit import Molecule, Topology, unit
-from openff.toolkit.topology import Atom
-
 from openff.pablo import STD_CCD_CACHE
 from openff.pablo._pdb import topology_from_pdb
 from openff.pablo._tests.utils import get_test_data_path
@@ -13,6 +10,9 @@ from openff.pablo.ccd._ccdcache import CcdCache
 from openff.pablo.chem import PEPTIDE_BOND
 from openff.pablo.exceptions import PdbResidueMatchError
 from openff.pablo.residue import BondDefinition, ResidueDefinition
+
+from openff.toolkit import Molecule, Topology, unit
+from openff.toolkit.topology import Atom
 
 
 @pytest.mark.slow
@@ -27,8 +27,7 @@ def test_2zuq_cross_chain_disulfide_discontinuous(tmp_ccd_cache: CcdCache):
     assert [elem.identifier[0] for elem in topology.chains] == ["A", "C", "B", "D"]
     # Chains belong to correct molecules
     assert all(
-        elem.scheme.parent is topology.molecule(mol_idx)
-        for elem, mol_idx in zip(topology.chains, [0, 0, 1, 2])
+        elem.scheme.parent is topology.molecule(mol_idx) for elem, mol_idx in zip(topology.chains, [0, 0, 1, 2])
     )
     # All molecules represent a single molecule
     assert not topology.molecule(0)._has_multiple_molecules()  # pyright: ignore[reportCallIssue]
@@ -84,8 +83,7 @@ def test_1p3q_loads_chains_without_ter(tmp_ccd_cache: CcdCache):
     assert [elem.identifier[0] for elem in topology.chains] == ["A", "A", "B", "C", "D"]
     # Chains belong to correct molecules
     assert all(
-        elem.scheme.parent is topology.molecule(mol_idx)
-        for elem, mol_idx in zip(topology.chains, [0, 1, 2, 3, 4])
+        elem.scheme.parent is topology.molecule(mol_idx) for elem, mol_idx in zip(topology.chains, [0, 1, 2, 3, 4])
     )
     # All molecules represent a single molecule
     assert not topology.molecule(0)._has_multiple_molecules()  # pyright: ignore[reportCallIssue]
@@ -225,10 +223,7 @@ def test_3ip9_loads_with_augmented_resdb(tmp_ccd_cache: CcdCache):
     for pablo_mol, legacy_mol in zip(pablo_top.molecules, legacy_top.molecules):
         assert pablo_mol.n_atoms == legacy_mol.n_atoms
         for pablo_atom, legacy_atom in zip(pablo_mol.atoms, legacy_mol.atoms):
-            assert (
-                pablo_atom.name == legacy_atom.name
-                or pablo_atom.metadata["canonical_name"] == legacy_atom.name
-            )
+            assert pablo_atom.name == legacy_atom.name or pablo_atom.metadata["canonical_name"] == legacy_atom.name
             assert pablo_atom.symbol == legacy_atom.symbol
             for key in [
                 "residue_name",
@@ -238,13 +233,8 @@ def test_3ip9_loads_with_augmented_resdb(tmp_ccd_cache: CcdCache):
             ]:
                 assert str(pablo_atom.metadata[key]) == str(legacy_atom.metadata[key])
 
-        pablo_bonds = {
-            sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in pablo_mol.bonds
-        }
-        legacy_bonds = {
-            sort_tuple((bond.atom1_index, bond.atom2_index))
-            for bond in legacy_mol.bonds
-        }
+        pablo_bonds = {sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in pablo_mol.bonds}
+        legacy_bonds = {sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in legacy_mol.bonds}
         assert pablo_bonds == legacy_bonds
 
     for pablo_res, legacy_res in zip(pablo_top.residues, legacy_top.residues):
@@ -308,10 +298,7 @@ def test_3ip9_loads_via_conects(tmp_ccd_cache: CcdCache):
     for pablo_mol, legacy_mol in zip(pablo_top.molecules, legacy_top.molecules):
         assert pablo_mol.n_atoms == legacy_mol.n_atoms
         for pablo_atom, legacy_atom in zip(pablo_mol.atoms, legacy_mol.atoms):
-            assert (
-                pablo_atom.name == legacy_atom.name
-                or pablo_atom.metadata["canonical_name"] == legacy_atom.name
-            )
+            assert pablo_atom.name == legacy_atom.name or pablo_atom.metadata["canonical_name"] == legacy_atom.name
             assert pablo_atom.symbol == legacy_atom.symbol
             for key in [
                 "residue_name",
@@ -321,13 +308,8 @@ def test_3ip9_loads_via_conects(tmp_ccd_cache: CcdCache):
             ]:
                 assert str(pablo_atom.metadata[key]) == str(legacy_atom.metadata[key])
 
-        pablo_bonds = {
-            sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in pablo_mol.bonds
-        }
-        legacy_bonds = {
-            sort_tuple((bond.atom1_index, bond.atom2_index))
-            for bond in legacy_mol.bonds
-        }
+        pablo_bonds = {sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in pablo_mol.bonds}
+        legacy_bonds = {sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in legacy_mol.bonds}
         assert pablo_bonds == legacy_bonds
 
     for pablo_res, legacy_res in zip(pablo_top.residues, legacy_top.residues):
@@ -348,10 +330,7 @@ def test_e2_loads_via_conects(tmp_ccd_cache: CcdCache):
         atom.metadata["synonyms"] = ""
     old_names = [atom.name for atom in substructure_mol.atoms]
     substructure_mol.generate_unique_atom_names()
-    assert all(
-        atom.name != old_name
-        for atom, old_name in zip(substructure_mol.atoms, old_names)
-    )
+    assert all(atom.name != old_name for atom, old_name in zip(substructure_mol.atoms, old_names))
 
     resdef = ResidueDefinition.from_molecule(substructure_mol)
     assert all(len(atom.synonyms) == 0 for atom in resdef.atoms)
@@ -429,10 +408,7 @@ def test_3ip9_trimmed_loads_via_conects_like_legacy(tmp_ccd_cache: CcdCache):
     for pablo_mol, legacy_mol in zip(pablo_top.molecules, legacy_top.molecules):
         assert pablo_mol.n_atoms == legacy_mol.n_atoms
         for pablo_atom, legacy_atom in zip(pablo_mol.atoms, legacy_mol.atoms):
-            assert (
-                pablo_atom.name == legacy_atom.name
-                or pablo_atom.metadata["canonical_name"] == legacy_atom.name
-            )
+            assert pablo_atom.name == legacy_atom.name or pablo_atom.metadata["canonical_name"] == legacy_atom.name
             assert pablo_atom.symbol == legacy_atom.symbol
             for key in [
                 "residue_name",
@@ -442,13 +418,8 @@ def test_3ip9_trimmed_loads_via_conects_like_legacy(tmp_ccd_cache: CcdCache):
             ]:
                 assert str(pablo_atom.metadata[key]) == str(legacy_atom.metadata[key])
 
-        pablo_bonds = {
-            sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in pablo_mol.bonds
-        }
-        legacy_bonds = {
-            sort_tuple((bond.atom1_index, bond.atom2_index))
-            for bond in legacy_mol.bonds
-        }
+        pablo_bonds = {sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in pablo_mol.bonds}
+        legacy_bonds = {sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in legacy_mol.bonds}
         assert pablo_bonds == legacy_bonds
 
     for pablo_res, legacy_res in zip(pablo_top.residues, legacy_top.residues):
@@ -963,10 +934,7 @@ def test_microviridin_crosslinks(tmp_ccd_cache: CcdCache):
                 resdef.replace(
                     residue_name="TH4",
                     crosslink=BondDefinition.with_defaults(atom1="OG1", atom2="CG"),
-                    atoms=[
-                        atom.replace(leaving=True) if atom.name == "HG1" else atom
-                        for atom in resdef.atoms
-                    ],
+                    atoms=[atom.replace(leaving=True) if atom.name == "HG1" else atom for atom in resdef.atoms],
                     description=resdef.description + " w/ crosslink",
                 )
                 for resdef in tmp_ccd_cache["THR"]
@@ -977,12 +945,7 @@ def test_microviridin_crosslinks(tmp_ccd_cache: CcdCache):
                     residue_name="A10",
                     crosslink=BondDefinition.with_defaults(atom1="CG", atom2="OG1"),
                     atoms=[
-                        (
-                            atom.replace(leaving=True)
-                            if atom.name in {"OD2", "HD2"}
-                            else atom
-                        )
-                        for atom in resdef.atoms
+                        (atom.replace(leaving=True) if atom.name in {"OD2", "HD2"} else atom) for atom in resdef.atoms
                     ],
                     description=resdef.description + " w/ crosslink",
                 )
@@ -997,11 +960,7 @@ def test_microviridin_crosslinks(tmp_ccd_cache: CcdCache):
                         (
                             atom.replace(leaving=True)
                             if atom.name == "HZ2"
-                            else (
-                                atom.replace(synonyms=(*atom.synonyms, "HZ"))
-                                if atom.name == "HZ1"
-                                else atom
-                            )
+                            else (atom.replace(synonyms=(*atom.synonyms, "HZ")) if atom.name == "HZ1" else atom)
                         )
                         for atom in resdef.atoms
                     ],
@@ -1015,10 +974,7 @@ def test_microviridin_crosslinks(tmp_ccd_cache: CcdCache):
                     residue_name="G13",
                     crosslink=BondDefinition.with_defaults(atom1="CD", atom2="NZ"),
                     atoms=[
-                        atom.replace(leaving=True)
-                        if atom.name in ("OE2", "HE2")
-                        else atom
-                        for atom in resdef.atoms
+                        atom.replace(leaving=True) if atom.name in ("OE2", "HE2") else atom for atom in resdef.atoms
                     ],
                     description=resdef.description + " w/ crosslink",
                 )
@@ -1029,10 +985,7 @@ def test_microviridin_crosslinks(tmp_ccd_cache: CcdCache):
                 resdef.replace(
                     residue_name="SE9",
                     crosslink=BondDefinition.with_defaults(atom1="OG", atom2="CD"),
-                    atoms=[
-                        atom.replace(leaving=True) if atom.name == "HG" else atom
-                        for atom in resdef.atoms
-                    ],
+                    atoms=[atom.replace(leaving=True) if atom.name == "HG" else atom for atom in resdef.atoms],
                     description=resdef.description + " w/ crosslink",
                 )
                 for resdef in tmp_ccd_cache["SER"]
@@ -1043,10 +996,7 @@ def test_microviridin_crosslinks(tmp_ccd_cache: CcdCache):
                     residue_name="G12",
                     crosslink=BondDefinition.with_defaults(atom1="CD", atom2="OG"),
                     atoms=[
-                        atom.replace(leaving=True)
-                        if atom.name in ("OE2", "HE2")
-                        else atom
-                        for atom in resdef.atoms
+                        atom.replace(leaving=True) if atom.name in ("OE2", "HE2") else atom for atom in resdef.atoms
                     ],
                     description=resdef.description + " w/ crosslink",
                 )
@@ -1285,8 +1235,7 @@ def test_peptide_bonded_to_undefined_residues(
         path,
         residue_library=tmp_ccd_cache,
         additional_definitions=[
-            ResidueDefinition.anon_from_smiles_marked_leaving(smiles)
-            for smiles in undefined_residue_smiles
+            ResidueDefinition.anon_from_smiles_marked_leaving(smiles) for smiles in undefined_residue_smiles
         ],
     )
 
@@ -1315,10 +1264,7 @@ class TestMultipleLinkagesOnSameAtom:
             {
                 "YTF": [
                     resdef.replace(
-                        atoms=(
-                            atom if atom.name != "C" else atom.replace(name="CX1")
-                            for atom in resdef.atoms
-                        ),
+                        atoms=(atom if atom.name != "C" else atom.replace(name="CX1") for atom in resdef.atoms),
                         bonds=(
                             bond.replace(
                                 atom1="CX1" if bond.atom1 == "C" else bond.atom1,
@@ -1388,21 +1334,13 @@ class TestMultipleLinkagesOnSameAtom:
 
 def test_conflicting_residue_definitions_give_clear_error():
     path = get_test_data_path("3cu9_vicinal_disulfide.pdb").absolute()
-    cysteine = unwrap(
-        resdef for resdef in STD_CCD_CACHE["CYS"] if resdef.description == "CYSTEINE"
-    )
+    cysteine = unwrap(resdef for resdef in STD_CCD_CACHE["CYS"] if resdef.description == "CYSTEINE")
     # Same atoms and bonds to other residues as cysteine, but a different net
     # charge, so both match every cysteine and disagree on its chemistry
     alkoxide = cysteine.replace(
         description="CYSTEINE ALKOXIDE",
-        atoms=(
-            atom.replace(charge=-1) if atom.name == "O" else atom
-            for atom in cysteine.atoms
-        ),
-        bonds=(
-            bond.replace(order=1) if {bond.atom1, bond.atom2} == {"C", "O"} else bond
-            for bond in cysteine.bonds
-        ),
+        atoms=(atom.replace(charge=-1) if atom.name == "O" else atom for atom in cysteine.atoms),
+        bonds=(bond.replace(order=1) if {bond.atom1, bond.atom2} == {"C", "O"} else bond for bond in cysteine.bonds),
     )
 
     with pytest.raises(PdbResidueMatchError) as excinfo:

@@ -1,5 +1,3 @@
-from openff.toolkit import Molecule
-
 from openff.pablo._additional_definitions import _get_pdb_graph
 from openff.pablo._matching import SuccessfulMatch, unwrap_successful
 from openff.pablo._pdb_data import PdbData, ResidueMatch
@@ -7,6 +5,8 @@ from openff.pablo._tests.utils import get_test_data_path, only_match
 from openff.pablo.ccd._ccdcache import CcdCache
 from openff.pablo.chem import PEPTIDE_BOND
 from openff.pablo.residue import AtomDefinition, BondDefinition, ResidueDefinition
+
+from openff.toolkit import Molecule
 
 
 def test_get_pdb_graph_creates_complete_single_residue_graph(
@@ -104,9 +104,7 @@ def test_get_pdb_graph_3ip9_trimmed_partial(tmp_ccd_cache: CcdCache):
             continue
         matches.append(success)
     assert len(matches) == 2
-    assert ["VAL", "ASP"] == [
-        match.residue_definition.residue_name for match in matches
-    ]
+    assert ["VAL", "ASP"] == [match.residue_definition.residue_name for match in matches]
 
     graph, atoms, bonds = _get_pdb_graph(data, matches)
     assert len(atoms) == graph.n_nodes
@@ -156,9 +154,7 @@ def test_get_pdb_graph_3ip9_trimmed_complete(tmp_ccd_cache: CcdCache):
             continue
         matches.append(success)
     assert len(matches) == 3
-    assert ["VAL", "DYE", "ASP"] == [
-        match.residue_definition.residue_name for match in matches
-    ]
+    assert ["VAL", "DYE", "ASP"] == [match.residue_definition.residue_name for match in matches]
 
     graph, atoms, bonds = _get_pdb_graph(data, matches)
     assert len(atoms) == graph.n_nodes

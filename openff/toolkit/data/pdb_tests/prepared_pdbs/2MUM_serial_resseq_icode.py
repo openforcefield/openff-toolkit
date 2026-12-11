@@ -1,11 +1,11 @@
+from collections.abc import Callable, Iterable
 from io import StringIO
 from itertools import count
 from pathlib import Path
-from collections.abc import Callable, Iterable
-
-from openff.toolkit import Topology
 
 from openff.pablo._utils import T
+
+from openff.toolkit import Topology
 
 
 def main():
@@ -135,9 +135,7 @@ def icode(top: Topology) -> Topology:
         else:
             icode_offset = 0
         for atom in res.atoms:
-            atom.metadata["residue_number"] = (
-                int(atom.metadata["residue_number"]) - resseq_offset
-            )
+            atom.metadata["residue_number"] = int(atom.metadata["residue_number"]) - resseq_offset
             if icode_offset >= 1:
                 icode = atom.metadata["insertion_code"]
                 icode_ord = ord("A") - 1 if icode == " " else ord(icode)
@@ -162,9 +160,7 @@ def discontiguous_serial(top: Topology) -> Topology:
 def discontiguous_resseq(top: Topology) -> Topology:
     for res, increment in zip(top.residues, increment_every_n(3)):
         for atom in res.atoms:
-            atom.metadata["residue_number"] = (
-                int(atom.metadata["residue_number"]) + increment
-            )
+            atom.metadata["residue_number"] = int(atom.metadata["residue_number"]) + increment
 
     return top
 

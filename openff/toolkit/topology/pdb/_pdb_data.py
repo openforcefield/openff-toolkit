@@ -9,7 +9,7 @@ from functools import cached_property
 from io import IOBase, TextIOBase
 from os import PathLike
 from pathlib import Path
-from typing import IO, Any, DefaultDict, Literal, Protocol, Self
+from typing import IO, Any, Literal, Protocol, Self
 
 from openff.pablo._additional_definitions import apply_additional_definitions
 from openff.pablo._cif import (
@@ -79,7 +79,7 @@ class PdbData:
     charge: list[int | None] = field(default_factory=list[int | None])
     terminated: list[bool] = field(default_factory=list[bool])
     res_idx: list[int] | None = None
-    serial_to_index: DefaultDict[str, list[int]] = field(
+    serial_to_index: defaultdict[str, list[int]] = field(
         default_factory=lambda: defaultdict(list),
     )
     conects: list[set[int]] = field(default_factory=list[set[int]])
@@ -150,10 +150,7 @@ class PdbData:
         format
             Which format to interpet the file as
         """
-        lines = [
-            (line if isinstance(line, str) else line.decode())
-            for line in file.readlines()
-        ]
+        lines = [(line if isinstance(line, str) else line.decode()) for line in file.readlines()]
         if format.upper() == "PDB":
             return cls.parse_pdb(lines)
         elif format.upper() == "CIF":
@@ -186,11 +183,7 @@ class PdbData:
             cryst1_alpha=unwrap_or_none(cif_opt_floats(block["_cell.angle_alpha"])),
             cryst1_beta=unwrap_or_none(cif_opt_floats(block["_cell.angle_beta"])),
             cryst1_gamma=unwrap_or_none(cif_opt_floats(block["_cell.angle_gamma"])),
-            model=(
-                [None] * n_atom_sites
-                if model_strs is None
-                else cif_opt_ints(model_strs)
-            ),
+            model=([None] * n_atom_sites if model_strs is None else cif_opt_ints(model_strs)),
             serial=cif_strs(block["_atom_site.id"]),
             name=cif_strs(block["_atom_site.label_atom_id"]),
             alt_loc=cif_strs(block["_atom_site.label_alt_id"]),
@@ -200,16 +193,8 @@ class PdbData:
             x=cif_floats(block["_atom_site.Cartn_x"]),
             y=cif_floats(block["_atom_site.Cartn_y"]),
             z=cif_floats(block["_atom_site.Cartn_z"]),
-            occupancy=(
-                [1.0] * n_atom_sites
-                if occupancy_strs is None
-                else cif_floats(occupancy_strs)
-            ),
-            temp_factor=(
-                [0.0] * n_atom_sites
-                if temp_factor_strs is None
-                else cif_floats(temp_factor_strs)
-            ),
+            occupancy=([1.0] * n_atom_sites if occupancy_strs is None else cif_floats(occupancy_strs)),
+            temp_factor=([0.0] * n_atom_sites if temp_factor_strs is None else cif_floats(temp_factor_strs)),
             element=cif_strs(block["_atom_site.type_symbol"]),
             charge=cif_opt_ints(block["_atom_site.pdbx_formal_charge"]),
             line_no=cif_ints(block["_atom_site.id.__pablo__line_no"]),
@@ -247,8 +232,7 @@ class PdbData:
                     this_serial = data.serial[i]
                     this_line_no = data.line_no[i]
                     raise PabloError(
-                        "Could not identify residue name"
-                        + f" for atom serial {this_serial} (l{this_line_no})",
+                        "Could not identify residue name" + f" for atom serial {this_serial} (l{this_line_no})",
                     )
                 data.res_name.append(res_name)
                 prev_model = this_model
@@ -435,9 +419,7 @@ class PdbData:
         self.name[-1] = line[12:16].strip()
         self.alt_loc[-1] = line[16].strip() or ""
         self.res_name[-1] = (
-            line[17:20].strip()
-            if self.strict or any(char.isspace() for char in line[17:21])
-            else line[17:21]
+            line[17:20].strip() if self.strict or any(char.isspace() for char in line[17:21]) else line[17:21]
         )
         self.chain_id[-1] = line[21].strip()
         self.res_seq[-1] = line[22:26].strip()
@@ -513,9 +495,7 @@ class PdbData:
 
                         b = line[start:stop].strip()
 
-                        b_idcs = [
-                            i for i in serial_to_index.get(b, []) if model[i] == a_model
-                        ]
+                        b_idcs = [i for i in serial_to_index.get(b, []) if model[i] == a_model]
                         if len(b_idcs) != 1:
                             raise UnknownOrAmbiguousSerialInConectError(b, b_idcs)
                         b_idx = b_idcs[0]
@@ -700,28 +680,15 @@ class PdbData:
             ]
 
         # Get the map from the indices to the canonical names
-        index_to_atomdef = {
-            i: residue_definition.name_to_atom.get(self.name[i], None)
-            for i in res_atom_idcs
-        }
+        index_to_atomdef = {i: residue_definition.name_to_atom.get(self.name[i], None) for i in res_atom_idcs}
         if not no_none_in_values(index_to_atomdef):
-            matched_atoms = {
-                atom.name for atom in index_to_atomdef.values() if atom is not None
-            }
-            unmatched_indices = [
-                i for i, atom in index_to_atomdef.items() if atom is None
-            ]
-            expected_atoms = [
-                atom
-                for atom in residue_definition.atoms
-                if atom.name not in matched_atoms
-            ]
+            matched_atoms = {atom.name for atom in index_to_atomdef.values() if atom is not None}
+            unmatched_indices = [i for i, atom in index_to_atomdef.items() if atom is None]
+            expected_atoms = [atom for atom in residue_definition.atoms if atom.name not in matched_atoms]
             expected = "; ".join(
                 sorted(
                     (
-                        atom.name
-                        + (" or synonyms " if atom.synonyms else "")
-                        + ", ".join(atom.synonyms)
+                        atom.name + (" or synonyms " if atom.synonyms else "") + ", ".join(atom.synonyms)
                         for atom in expected_atoms
                     ),
                     key=len,
@@ -734,11 +701,7 @@ class PdbData:
                 + (
                     "; different number of atoms were expected than were"
                     + " unmatched"
-                    + (
-                        " - check protonation state"
-                        if all("H" in atom.name for atom in expected_atoms)
-                        else ""
-                    )
+                    + (" - check protonation state" if all("H" in atom.name for atom in expected_atoms) else "")
                     if len(expected_atoms) != len(unmatched_indices)
                     else ""
                 )
@@ -795,17 +758,13 @@ class PdbData:
         #     logger.debug("    Match failed: Charge mismatch")
         #     return None
 
-        missing_atoms = [
-            atom for atom in residue_definition.atoms if atom.name not in matched_atoms
-        ]
+        missing_atoms = [atom for atom in residue_definition.atoms if atom.name not in matched_atoms]
         if any(not atom.leaving for atom in missing_atoms):
             reason = "Expected atoms are missing: "
             reason += ", ".join(
                 sorted({atom.name for atom in missing_atoms if not atom.leaving}),
             )
-            unmatched_indices = [
-                i for i in res_atom_idcs_without_vsites if i not in index_to_atomdef
-            ]
+            unmatched_indices = [i for i in res_atom_idcs_without_vsites if i not in index_to_atomdef]
             if len(unmatched_indices) > 0:
                 # This should be unreachable, but just in case
                 reason += f" (unmatched atoms: {', '.join(self.name[i] for i in unmatched_indices)})"
@@ -876,7 +835,8 @@ class PdbData:
 
             ((_, partner_atom_idx),) = conect_partners
             logger.debug(
-                f"    Unique linking bond {(partner_atom_idx, linking_atom_idx)} found in CONECT records; setting with {set_func.__name__}",
+                f"    Unique linking bond {(partner_atom_idx, linking_atom_idx)} "
+                + f"found in CONECT records; setting with {set_func.__name__}",
             )
             if set_partner_first:
                 set_func(partner_atom_idx, linking_atom_idx)
@@ -955,12 +915,8 @@ class PdbData:
         (this_matches, next_matches)
             A tuple containing the previous and next matches
         """
-        prev_matches: Sequence[PossibleResidueMatch] = (
-            () if i == 0 else all_matches[i - 1]
-        )
-        next_matches: Sequence[PossibleResidueMatch] = (
-            () if len(all_matches) <= i + 1 else all_matches[i + 1]
-        )
+        prev_matches: Sequence[PossibleResidueMatch] = () if i == 0 else all_matches[i - 1]
+        next_matches: Sequence[PossibleResidueMatch] = () if len(all_matches) <= i + 1 else all_matches[i + 1]
         return prev_matches, next_matches
 
     def rescue_partial_matches_with_conect_records(
@@ -987,7 +943,8 @@ class PdbData:
             return
 
         logger.info(
-            f"Beginning link-based match of {self.res_name[this_matches[0].prototype_index]} {this_matches[0].res_atom_idcs}",
+            f"Beginning link-based match of {self.res_name[this_matches[0].prototype_index]} "
+            + f"{this_matches[0].res_atom_idcs}",
         )
 
         res_atom_idcs = this_matches[0].res_atom_idcs
@@ -1027,10 +984,7 @@ class PdbData:
                 continue
 
             # Check that there are roughly the right number of atoms
-            if (
-                len(res_atom_idcs) < resdef.n_core_atoms
-                or len(res_atom_idcs) > resdef.n_expected_atoms
-            ):
+            if len(res_atom_idcs) < resdef.n_core_atoms or len(res_atom_idcs) > resdef.n_expected_atoms:
                 logger.debug(
                     "    REJECTED: Wrong number of atoms "
                     + f"({len(res_atom_idcs)} should be in "
@@ -1043,8 +997,7 @@ class PdbData:
             bonds = Graph[AtomDefinition, BondDefinition, None]()
             bonds.add_nodes_from(resdef.atoms)
             bonds.add_edges_from(
-                (resdef.name_to_atom[bond.atom1], resdef.name_to_atom[bond.atom2], bond)
-                for bond in resdef.bonds
+                (resdef.name_to_atom[bond.atom1], resdef.name_to_atom[bond.atom2], bond) for bond in resdef.bonds
             )
 
             logger.debug(f"    {bonds.n_nodes=} {conects.n_nodes=}")
@@ -1064,10 +1017,7 @@ class PdbData:
                     node_matcher=lambda b, c: (
                         self.element[c].upper() == b.symbol.upper()
                         and (
-                            (
-                                self.name[c] in (b.name, *b.synonyms)
-                                and not resdef.is_anonymous
-                            )
+                            (self.name[c] in (b.name, *b.synonyms) and not resdef.is_anonymous)
                             or (self.charge[c] is None and not self.strict)
                             or ((self.charge[c] or 0) == b.charge)
                         )
@@ -1085,19 +1035,13 @@ class PdbData:
                 # Check that all missing atoms are leaving atoms
                 # This is done before missing_atoms is created so that any can
                 # short circuit (5x speedup worst case)
-                if any(
-                    not atom.leaving
-                    for atom in resdef.atoms
-                    if atom not in mapping.values()
-                ):
+                if any(not atom.leaving for atom in resdef.atoms if atom not in mapping.values()):
                     logger.debug(
                         "        REJECTED: Missing atoms are not leaving atoms",
                     )
                     continue
 
-                missing_atoms = {
-                    atom for atom in resdef.atoms if atom not in mapping.values()
-                }
+                missing_atoms = {atom for atom in resdef.atoms if atom not in mapping.values()}
                 logger.debug(f"      {missing_atoms=}")
 
                 # Check that the CONECTs between this residue and another are
@@ -1156,17 +1100,9 @@ class PdbData:
                     continue
 
                 variants = ResidueConectMatch.create_split(resdef, mapping)
-                matches = [
-                    variant
-                    for variant in variants
-                    if isinstance(variant, ResidueConectMatch)
-                ]
+                matches = [variant for variant in variants if isinstance(variant, ResidueConectMatch)]
                 if not matches:
-                    mismatch = unwrap(
-                        variant
-                        for variant in variants
-                        if isinstance(variant, ResidueMismatch)
-                    )
+                    mismatch = unwrap(variant for variant in variants if isinstance(variant, ResidueMismatch))
                     logger.debug(f"        REJECTED: {mismatch.reason}")
                     continue
 
@@ -1179,7 +1115,8 @@ class PdbData:
                         or (prior_conects and not variant.expects_prior_bond)
                     ):
                         logger.debug(
-                            f"        REJECTED {variant.linkages}: Interresidue CONECT records not compatible with missing leaving atoms",
+                            f"        REJECTED {variant.linkages}: Interresidue CONECT records "
+                            + "not compatible with missing leaving atoms"
                         )
                         continue
 
@@ -1208,9 +1145,7 @@ class PdbData:
         """Whether the residue containing ``atom_idx`` has no successful matches."""
         assert self.res_idx is not None
         residue_matches = all_matches[self.res_idx[atom_idx]]
-        return len(residue_matches) > 0 and not any(
-            residue_match.is_match for residue_match in residue_matches
-        )
+        return len(residue_matches) > 0 and not any(residue_match.is_match for residue_match in residue_matches)
 
     def _link_polymer_bond(
         self,
@@ -1267,8 +1202,7 @@ class PdbData:
             if existing_linking in self.conects[existing_partner] and (
                 self._in_unidentified_residue(existing_partner, all_matches)
                 or any(
-                    isinstance(partner_match, ResidueMatch)
-                    and other_linkage_bond_idcs(partner_match) == existing
+                    isinstance(partner_match, ResidueMatch) and other_linkage_bond_idcs(partner_match) == existing
                     for partner_match in all_matches[self.res_idx[existing_partner]]
                 )
             ):
@@ -1286,9 +1220,7 @@ class PdbData:
             partner_idx = neighbour_supported_bonds[linking_bond]
         else:
             partner_idx = unwrap_or_none(
-                j
-                for j in self.conects[linking_idx]
-                if self._in_unidentified_residue(j, all_matches)
+                j for j in self.conects[linking_idx] if self._in_unidentified_residue(j, all_matches)
             )
             if partner_idx is not None:
                 logger.debug(
@@ -1365,10 +1297,7 @@ class PdbData:
         valid_next_matches = list(only_matched(next_matches))
         neighbours_support_molecule_end = (
             any(
-                (
-                    next_match.prior_bond_idcs is not None
-                    and next_match.prior_bond_idcs[0] not in res_atom_idcs
-                )
+                (next_match.prior_bond_idcs is not None and next_match.prior_bond_idcs[0] not in res_atom_idcs)
                 or not next_match.expects_prior_bond
                 for next_match in valid_next_matches
             )
@@ -1377,18 +1306,13 @@ class PdbData:
         valid_prev_matches = list(only_matched(prev_matches))
         neighbours_support_molecule_start = (
             any(
-                (
-                    prev_match.posterior_bond_idcs is not None
-                    and prev_match.posterior_bond_idcs[1] not in res_atom_idcs
-                )
+                (prev_match.posterior_bond_idcs is not None and prev_match.posterior_bond_idcs[1] not in res_atom_idcs)
                 or not prev_match.expects_posterior_bond
                 for prev_match in valid_prev_matches
             )
             or len(valid_prev_matches) == 0
         )
-        prev_residue_terminated = (
-            len(prev_matches) > 0 and self.terminated[prev_matches[0].prototype_index]
-        )
+        prev_residue_terminated = len(prev_matches) > 0 and self.terminated[prev_matches[0].prototype_index]
         this_residue_terminated = self.terminated[this_matches[0].prototype_index]
         if len(list(only_matched(this_matches))) != 0:
             logger.debug(
@@ -1424,9 +1348,7 @@ class PdbData:
                     all_matches=all_matches,
                 )
             elif not neighbours_support_molecule_start:
-                reason = (
-                    "Bond to previous residue not expected but required by neighbor"
-                )
+                reason = "Bond to previous residue not expected but required by neighbor"
             else:
                 reason = None
 
@@ -1445,9 +1367,7 @@ class PdbData:
                         all_matches=all_matches,
                     )
                 elif not neighbours_support_molecule_end:
-                    reason = (
-                        "Bond to next residue not expected but required by neighbor"
-                    )
+                    reason = "Bond to next residue not expected but required by neighbor"
 
             if reason is not None:
                 logger.debug(f"    Match failed: {reason}")
@@ -1478,7 +1398,8 @@ class PdbData:
         # TODO: This could be simplified if we required crosslinking atoms not to have synonyms
         if len(list(only_matched(this_matches))) != 0:
             logger.info(
-                f"Assigning crosslinks for {self.res_name[this_matches[0].prototype_index]} {this_matches[0].res_atom_idcs}",
+                f"Assigning crosslinks for {self.res_name[this_matches[0].prototype_index]} "
+                + f"{this_matches[0].res_atom_idcs}"
             )
         else:
             yield from this_matches
@@ -1511,18 +1432,14 @@ class PdbData:
                 )
                 yield match
                 continue
-            this_crosslink_atom_idx = match.canonical_atom_name_to_index[
-                this_crosslink_def.atom1
-            ]
+            this_crosslink_atom_idx = match.canonical_atom_name_to_index[this_crosslink_def.atom1]
 
             this_crosslink_conects = self.conects[this_crosslink_atom_idx]
             for other_crosslink_atom_idx in this_crosslink_conects:
                 logger.debug(
                     f"    checking possible partner {other_crosslink_atom_idx}",
                 )
-                other_crosslink_res_idx = self.atom_idx_to_res_idx[
-                    other_crosslink_atom_idx
-                ]
+                other_crosslink_res_idx = self.atom_idx_to_res_idx[other_crosslink_atom_idx]
                 other_matches = list(all_matches[other_crosslink_res_idx])
                 for other_match in other_matches:
                     if not isinstance(other_match, ResidueMatch):
@@ -1538,8 +1455,7 @@ class PdbData:
                         other_match.expects_crosslink
                         and other_crosslink_def is not None
                         and other_crosslink_def.flipped() == this_crosslink_def
-                        and other_crosslink_def.atom1
-                        == other_crosslink_atom_canonical_name
+                        and other_crosslink_def.atom1 == other_crosslink_atom_canonical_name
                     ):
                         logger.debug(
                             "        crosslink found!",
@@ -1587,7 +1503,9 @@ class PdbData:
         yield from this_matches
         if not any(this_matches):
             logger.info(
-                f"Matching additional_substructures to {self.res_name[this_matches[0].prototype_index]} {this_matches[0].res_atom_idcs}",
+                "Matching additional_substructures to "
+                + f"{self.res_name[this_matches[0].prototype_index]} "
+                + f"{this_matches[0].res_atom_idcs}"
             )
             res_atom_idcs = this_matches[0].res_atom_idcs
             for residue_definition in additional_definitions:
@@ -1617,7 +1535,8 @@ class PdbData:
         this_matches = all_matches[this_res_idx]
 
         logger.info(
-            f"Filtering matches on CONECT records for {self.res_name[this_matches[0].prototype_index]} {this_matches[0].res_atom_idcs}",
+            "Filtering matches on CONECT records for "
+            + f"{self.res_name[this_matches[0].prototype_index]} {this_matches[0].res_atom_idcs}",
         )
         for match in this_matches:
             if not isinstance(match, ResidueMatch):
@@ -1645,10 +1564,7 @@ class PdbData:
                 expected_bonds.add(sort_tuple(match.posterior_bond_idcs))
 
             found_conects = set(
-                flatten(
-                    (sort_tuple((i, j)) for j in self.conects[i])
-                    for i in match.res_atom_idcs
-                ),
+                flatten((sort_tuple((i, j)) for j in self.conects[i]) for i in match.res_atom_idcs),
             )
             if not found_conects.issubset(expected_bonds):
                 logger.debug(
@@ -1691,52 +1607,33 @@ class PdbData:
 
         # TODO: Nail down the definition of "Adjacent"
         logger.info(
-            f"Filtering matches for polymer linkages in {self.res_name[this_matches[0].prototype_index]} {this_matches[0].res_atom_idcs}",
+            "Filtering matches for polymer linkages in "
+            + f"{self.res_name[this_matches[0].prototype_index]} {this_matches[0].res_atom_idcs}",
         )
 
         this_ptype_idx = next(iter(this_matches)).prototype_index
-        prev_ptype_idx = (
-            prev_matches[0].prototype_index if len(prev_matches) > 0 else None
-        )
-        next_ptype_idx = (
-            next_matches[0].prototype_index if len(next_matches) > 0 else None
-        )
+        prev_ptype_idx = prev_matches[0].prototype_index if len(prev_matches) > 0 else None
+        next_ptype_idx = next_matches[0].prototype_index if len(next_matches) > 0 else None
 
         this_chain = self.chain_id[this_ptype_idx]
-        prev_chain = (
-            self.chain_id[prev_ptype_idx] if prev_ptype_idx is not None else None
-        )
-        next_chain = (
-            self.chain_id[next_ptype_idx] if next_ptype_idx is not None else None
-        )
+        prev_chain = self.chain_id[prev_ptype_idx] if prev_ptype_idx is not None else None
+        next_chain = self.chain_id[next_ptype_idx] if next_ptype_idx is not None else None
 
         this_terminated = self.terminated[this_ptype_idx]
-        prev_terminated = (
-            self.terminated[prev_ptype_idx] if prev_ptype_idx is not None else True
-        )
+        prev_terminated = self.terminated[prev_ptype_idx] if prev_ptype_idx is not None else True
 
         can_form_prior_bond = any(
-            m.prior_bond_idcs is not None
-            for m in only_matched(this_matches)
-            if isinstance(m, ResidueMatch)
+            m.prior_bond_idcs is not None for m in only_matched(this_matches) if isinstance(m, ResidueMatch)
         )
         can_form_posterior_bond = any(
-            m.posterior_bond_idcs is not None
-            for m in only_matched(this_matches)
-            if isinstance(m, ResidueMatch)
+            m.posterior_bond_idcs is not None for m in only_matched(this_matches) if isinstance(m, ResidueMatch)
         )
 
         prev_is_adjacent = (
-            prev_ptype_idx is not None
-            and prev_chain is not None
-            and prev_chain == this_chain
-            and not prev_terminated
+            prev_ptype_idx is not None and prev_chain is not None and prev_chain == this_chain and not prev_terminated
         )
         next_is_adjacent = (
-            next_ptype_idx is not None
-            and next_chain is not None
-            and next_chain == this_chain
-            and not this_terminated
+            next_ptype_idx is not None and next_chain is not None and next_chain == this_chain and not this_terminated
         )
 
         logger.debug(
@@ -1773,44 +1670,28 @@ class PdbData:
                 posterior_a, posterior_b = match.posterior_bond_idcs
                 this_next_is_adjacent = posterior_a in self.conects[posterior_b]
 
-            if (
-                can_form_prior_bond
-                and this_prev_is_adjacent
-                and not current_match_forms_prior_bond
-            ):
+            if can_form_prior_bond and this_prev_is_adjacent and not current_match_forms_prior_bond:
                 reason = "adjacent residues in unterminated chain can be linked"
                 logger.debug(
                     f"    REJECTED: {reason}",
                 )
                 yield match.reject(reason)
                 continue
-            elif (
-                can_form_prior_bond
-                and not this_prev_is_adjacent
-                and current_match_forms_prior_bond
-            ):
+            elif can_form_prior_bond and not this_prev_is_adjacent and current_match_forms_prior_bond:
                 reason = "non-adjacent residues in unterminated chain cannot be linked"
                 logger.debug(
                     f"    REJECTED: {reason}",
                 )
                 yield match.reject(reason)
                 continue
-            if (
-                can_form_posterior_bond
-                and this_next_is_adjacent
-                and not current_match_forms_posterior_bond
-            ):
+            if can_form_posterior_bond and this_next_is_adjacent and not current_match_forms_posterior_bond:
                 reason = "adjacent residues in unterminated chain can be linked"
                 logger.debug(
                     f"    REJECTED: {reason}",
                 )
                 yield match.reject(reason)
                 continue
-            elif (
-                can_form_posterior_bond
-                and not this_next_is_adjacent
-                and current_match_forms_posterior_bond
-            ):
+            elif can_form_posterior_bond and not this_next_is_adjacent and current_match_forms_posterior_bond:
                 reason = "non-adjacent residues in unterminated chain cannot be linked"
                 logger.debug(
                     f"    REJECTED: {reason}",
@@ -1933,14 +1814,16 @@ class PdbData:
         residues: list[SuccessfulMatch] = []
         errors: list[list[MismatchProtocol] | list[SuccessfulMatch]] = []
         all_residues_successful = True
-        check_additional_definitions: None | bool = None
+        check_additional_definitions: bool | None = None
         unmatched_atoms: set[int] = set()
         for possible_residue_matches in self.match_residues(
             residue_library,
             additional_definitions,
         ):
             logger.info(
-                f"  Checking errors for {self.res_name[possible_residue_matches[0].prototype_index]} {possible_residue_matches[0].res_atom_idcs}",
+                "  Checking errors for "
+                + f"{self.res_name[possible_residue_matches[0].prototype_index]} "
+                + f"{possible_residue_matches[0].res_atom_idcs}"
             )
 
             matches: list[SuccessfulMatch] = []
@@ -2004,19 +1887,15 @@ class PdbData:
             }
             all_matches = residues + additional_matches
 
-            expected_bonds = {
-                sort_tuple((i, j)) for i, js in enumerate(self.conects) for j in js
-            }
-            matched_bonds = {
-                sort_tuple((i, j))
-                for match in all_matches
-                for i, j in match.bond_indices()
-            }
+            expected_bonds = {sort_tuple((i, j)) for i, js in enumerate(self.conects) for j in js}
+            matched_bonds = {sort_tuple((i, j)) for match in all_matches for i, j in match.bond_indices()}
             logging.debug(
-                f"expected bonds between lines: {[(self.line_no[i], self.line_no[j]) for i, j in sorted(expected_bonds)]}",
+                "expected bonds between lines: "
+                + f"{[(self.line_no[i], self.line_no[j]) for i, j in sorted(expected_bonds)]}"
             )
             logging.debug(
-                f"found bonds between lines: {[(self.line_no[i], self.line_no[j]) for i, j in sorted(matched_bonds)]}",
+                "found bonds between lines: "
+                + f"{[(self.line_no[i], self.line_no[j]) for i, j in sorted(matched_bonds)]}"
             )
             unmatched_bonds: set[tuple[int, int]] = expected_bonds - matched_bonds
 
@@ -2048,9 +1927,7 @@ class PdbData:
     ) -> RdMol:
         rdmol = EditableRdMol()
         allowed_alt_locs = self._allowed_alt_locs()
-        pdb_idcs = {
-            i for i in range(self.n_atoms) if self.alt_loc[i] in allowed_alt_locs
-        }
+        pdb_idcs = {i for i in range(self.n_atoms) if self.alt_loc[i] in allowed_alt_locs}
         bonds: dict[tuple[int, int], BondDefinition] = {}
         """{(pdb_idx_1, pdb_idx_2): bond_order, ...}"""
         atoms: dict[int, tuple[AtomDefinition, SuccessfulMatch]] = {}
@@ -2087,7 +1964,8 @@ class PdbData:
                     idcs = sort_tuple((atom1, atom2))
                     if idcs in bonds:
                         assert bonds[idcs].order == bond.order, (
-                            f"bond {idcs}: new bond order {bond.order} differs from established bond {bonds[idcs].order}"
+                            f"bond {idcs}: new bond order {bond.order} differs "
+                            + f"from established bond {bonds[idcs].order}"
                         )
                     bonds[idcs] = bond
             for idcs, bond in (
@@ -2128,8 +2006,7 @@ class PdbData:
 
         # rdmol indices should be in the same order as PDB indices
         assert (  # nofmt
-            sorted(idx_pdb_to_rdmol.values())
-            == [idx_pdb_to_rdmol[k] for k in sorted(idx_pdb_to_rdmol.keys())]
+            sorted(idx_pdb_to_rdmol.values()) == [idx_pdb_to_rdmol[k] for k in sorted(idx_pdb_to_rdmol.keys())]
         )
 
         logger.debug("Begin adding bonds to RDMol")
@@ -2181,10 +2058,7 @@ class PdbData:
         index
             The index of the atom to get data for
         """
-        return {
-            field.name: getattr(self, field.name)[index]
-            for field in dataclasses.fields(self)
-        }
+        return {field.name: getattr(self, field.name)[index] for field in dataclasses.fields(self)}
 
     def _generate_atom_metadata(
         self,
@@ -2203,9 +2077,7 @@ class PdbData:
         """
         if self.res_idx is None:
             list(self.residue_indices)
-            assert self.res_idx is not None, (
-                "Iterating over residue indices sets res_idx"
-            )
+            assert self.res_idx is not None, "Iterating over residue indices sets res_idx"
 
         try:
             res_number = dec_hex(self.res_seq[pdb_index])

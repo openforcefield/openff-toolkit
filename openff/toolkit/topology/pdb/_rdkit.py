@@ -11,8 +11,7 @@ from typing import (
 
 import numpy
 from numpy.typing import ArrayLike
-from openff.toolkit import Molecule
-from openff.toolkit.utils.exceptions import UndefinedStereochemistryError
+from openff.pablo.exceptions import PabloError
 from openff.units import unit
 from pint import Quantity
 from rdkit.Chem import (
@@ -37,7 +36,8 @@ from rdkit.Chem import (
     SanitizeMol,
 )
 
-from openff.pablo.exceptions import PabloError
+from openff.toolkit import Molecule
+from openff.toolkit.utils.exceptions import UndefinedStereochemistryError
 
 ORDER_TO_BOND_TYPE: dict[int, BondType] = {
     1: BondType.SINGLE,
@@ -85,17 +85,13 @@ class RdMol:
         # RDKit seems to do this on its own, but sorting a sorted list is cheap
         # and guards against this behavior changing.
         # This ensures the PDB file is in order, though maybe it doesn't belong here
-        sorted_fragments: list[list[int]] = sorted(
-            sorted(atom_idcs) for atom_idcs in fragments
-        )
+        sorted_fragments: list[list[int]] = sorted(sorted(atom_idcs) for atom_idcs in fragments)
         assert sum(len(atom_idcs) for atom_idcs in sorted_fragments) == self.n_atoms
         # Now set the conformers
         positions = self.conformers()
         for fragment_idcs in sorted_fragments:
             fragment = self._extract_fragment(fragment_idcs)
-            fragment = (
-                fragment.edit().add_conformers_and(positions[:, fragment_idcs]).freeze()
-            )
+            fragment = fragment.edit().add_conformers_and(positions[:, fragment_idcs]).freeze()
             yield self.__class__(fragment._mol)
 
     def _extract_fragment(self, idcs: Sequence[int]) -> Self:
@@ -107,10 +103,7 @@ class RdMol:
         for i in idcs:
             atom = self.atom(i)
             for bond in atom.bonds:
-                if (
-                    bond.begin_atom.index not in idcs_set
-                    or bond.end_atom.index not in idcs_set
-                ):
+                if bond.begin_atom.index not in idcs_set or bond.end_atom.index not in idcs_set:
                     raise PabloError("idcs must be a complete fragment")
                 bonds[bond.begin_atom.index, bond.end_atom.index] = bond
             assert i not in idx_map
@@ -337,8 +330,7 @@ class EditableRdMol:
             | SanitizeFlags.SANITIZE_CLEANUP * bool(clean_up)
             | SanitizeFlags.SANITIZE_CLEANUPATROPISOMERS * bool(clean_up_atropoisomers)
             | SanitizeFlags.SANITIZE_CLEANUPCHIRALITY * bool(clean_up_chirality)
-            | SanitizeFlags.SANITIZE_CLEANUP_ORGANOMETALLICS
-            * bool(clean_up_organometallics)
+            | SanitizeFlags.SANITIZE_CLEANUP_ORGANOMETALLICS * bool(clean_up_organometallics)
             | SanitizeFlags.SANITIZE_FINDRADICALS * bool(find_radicals)
             | SanitizeFlags.SANITIZE_KEKULIZE * bool(kekulize)
             | SanitizeFlags.SANITIZE_PROPERTIES * bool(sanitize_properties)
@@ -437,8 +429,7 @@ class RdAtom:
                 return "S"
             else:
                 raise UndefinedStereochemistryError(
-                    "In from_pdb: Expected atom stereochemistry of R or S. "
-                    f"Got {stereo_code} instead.",
+                    f"In from_pdb: Expected atom stereochemistry of R or S. Got {stereo_code} instead.",
                 )
         else:
             return None
@@ -527,7 +518,7 @@ class RdQueryAtom:
         return self._atom.GetAtomicNum()
 
     @property
-    def symbol(self) -> None | str:
+    def symbol(self) -> str | None:
         if self.atomic_number == 0:
             return None
         else:
@@ -611,13 +602,7 @@ class RdQueryBond:
 
     @property
     def order(self) -> float:
-        if (
-            self._smarts.count("-")
-            + self._smarts.count("=")
-            + self._smarts.count("#")
-            + self._smarts.count("$")
-            > 1
-        ):
+        if self._smarts.count("-") + self._smarts.count("=") + self._smarts.count("#") + self._smarts.count("$") > 1:
             raise PabloError("Ambiguous bond type")
         return self._bond.GetBondTypeAsDouble()
 

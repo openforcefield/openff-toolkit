@@ -3,7 +3,6 @@ from pprint import pformat
 from typing import Literal
 
 import rustworkx as rx
-
 from openff.pablo._utils import unwrap
 from openff.pablo.exceptions import PabloError
 
@@ -46,7 +45,10 @@ class Graph[NodeT: Hashable, EdgeT: Hashable, AttrT]:
                 (node_idx_a, node_idx_b, _weight),
             ) in self._graph.edge_index_map().items()
         }
-        return f"<{self.__class__.__name__} object with nodes {pformat(idcs_to_nodes)} and edges {pformat(node_idcs_to_edges)}>"
+        return (
+            f"<{self.__class__.__name__} object with nodes {pformat(idcs_to_nodes)} "
+            + f"and edges {pformat(node_idcs_to_edges)}>"
+        )
 
     @property
     def attrs(self) -> AttrT:
@@ -166,12 +168,8 @@ class Graph[NodeT: Hashable, EdgeT: Hashable, AttrT]:
         iterator = _vf2_mapping(
             first=other._graph,
             second=self._graph,
-            node_matcher=(
-                None if node_matcher is None else lambda x, y: node_matcher(y, x)
-            ),
-            edge_matcher=(
-                None if edge_matcher is None else lambda x, y: edge_matcher(y, x)
-            ),
+            node_matcher=(None if node_matcher is None else lambda x, y: node_matcher(y, x)),
+            edge_matcher=(None if edge_matcher is None else lambda x, y: edge_matcher(y, x)),
             id_order=id_order,
             call_limit=call_limit,
             subgraph=True,

@@ -120,14 +120,9 @@ def main():
         assert type(smarts_data) is dict
         assert all(type(name) is str for name in smarts_data)
         assert all(type(value) is list for value in smarts_data.values())
-        assert all(
-            all(type(elem) is str for elem in value) for value in smarts_data.values()
-        )
+        assert all(all(type(elem) is str for elem in value) for value in smarts_data.values())
 
-        smiles_data = {
-            key: [smarts_to_smiles(elem) for elem in value]
-            for key, value in smarts_data.items()
-        }
+        smiles_data = {key: [smarts_to_smiles(elem) for elem in value] for key, value in smarts_data.items()}
 
         smiles_file.write_text(json.dumps(smiles_data))
 

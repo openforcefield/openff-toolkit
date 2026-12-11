@@ -1,7 +1,6 @@
 from io import StringIO
 
 import pytest
-
 from openff.pablo._pdb import (
     topology_from_pdb,
 )

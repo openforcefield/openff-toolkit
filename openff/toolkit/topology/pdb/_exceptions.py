@@ -7,11 +7,11 @@ exceptions that can be consumed publically but are produced privately.
 """
 
 __all__ = [
-    "PabloError",
-    "ResidueValidationError",
-    "PdbResidueMatchError",
-    "UnknownOrAmbiguousSerialInConectError",
     "MissingAtomError",
+    "PabloError",
+    "PdbResidueMatchError",
+    "ResidueValidationError",
+    "UnknownOrAmbiguousSerialInConectError",
     "create_pdb_residue_match_error",
 ]
 
@@ -121,8 +121,7 @@ def _is_all_other_linkages(
         all(len(other) == 1 for other in other_linkages)
         and len(singles) == len(other_linkages)
         and singles.isdisjoint(err.linkages)
-        and singles | err.linkages
-        == frozenset(err.residue_definition._linkage_combinations)
+        and singles | err.linkages == frozenset(err.residue_definition._linkage_combinations)
     )
 
 
@@ -134,17 +133,13 @@ def _order_all_other_linkages_last[T: MismatchProtocol | SuccessfulMatch](
     """
     ordered = list(residue_errors)
     for err in residue_errors:
-        if not (
-            isinstance(err, ResidueMismatch)
-            and _is_all_other_linkages(err, residue_errors)
-        ):
+        if not (isinstance(err, ResidueMismatch) and _is_all_other_linkages(err, residue_errors)):
             continue
         ordered.pop(next(i for i, other in enumerate(ordered) if other is err))
         last_other = max(
             i
             for i, other in enumerate(ordered)
-            if isinstance(other, ResidueMismatch)
-            and other.residue_definition == err.residue_definition
+            if isinstance(other, ResidueMismatch) and other.residue_definition == err.residue_definition
         )
         ordered.insert(last_other + 1, err)
     return ordered
@@ -173,9 +168,7 @@ def _report_linkages(
     ):
         return "***", "", False
     reports = [
-        combination.report()
-        for combination in residue_definition._linkage_combinations
-        if combination in linkages
+        combination.report() for combination in residue_definition._linkage_combinations if combination in linkages
     ]
     return "***", f" ({', '.join(reports)})", True
 
@@ -214,18 +207,13 @@ def _mismatch_blocks(
             by_definition.setdefault(err.residue_definition, []).append(
                 (column, listed_linkages, uses_symbols, err.reason),
             )
-    shows_column = any(
-        uses_symbols
-        for reports in by_definition.values()
-        for _, _, uses_symbols, _ in reports
-    )
+    shows_column = any(uses_symbols for reports in by_definition.values() for _, _, uses_symbols, _ in reports)
 
     blocks: list[_ReportBlock] = []
     block_positions: dict[tuple[str, ...], int] = {}
     for resdef, reports in by_definition.items():
         lines = [
-            f"{column + ' ' if shows_column else ''}didn't match:"
-            + f" {reason}{listed_linkages}"
+            f"{column + ' ' if shows_column else ''}didn't match:" + f" {reason}{listed_linkages}"
             for column, listed_linkages, _, reason in reports
         ]
         uses_bond_symbols = any(uses_symbols for _, _, uses_symbols, _ in reports)
@@ -329,9 +317,7 @@ def create_pdb_residue_match_error(
         )
         max_padding = 0
         if len(residue_mismatch_resdef_description_lens) > 2 and (
-            residue_mismatch_resdef_description_lens[-1]
-            - residue_mismatch_resdef_description_lens[-2]
-            > 30
+            residue_mismatch_resdef_description_lens[-1] - residue_mismatch_resdef_description_lens[-2] > 30
         ):
             max_padding = residue_mismatch_resdef_description_lens[-2]
         elif len(residue_mismatch_resdef_description_lens) > 0:
@@ -341,10 +327,7 @@ def create_pdb_residue_match_error(
             residue_msg.append(
                 f"  {resid} ({src}): Multiple conflicting residue definition matches:",
             )
-        elif (
-            isinstance(prototype_residue_error, NoResidueDefinitions)
-            and len(residue_errors) == 1
-        ):
+        elif isinstance(prototype_residue_error, NoResidueDefinitions) and len(residue_errors) == 1:
             residue_msg.append(f"  {resid} ({src}): No residue definitions")
         else:
             residue_msg.append(f"  {resid} ({src}): No matching residue definitions:")
@@ -361,9 +344,7 @@ def create_pdb_residue_match_error(
             elif isinstance(err, ResidueMatch):
                 desc = err.residue_definition.description
                 padding = max(0, max_padding - len(desc))
-                residue_msg.append(
-                    f"    ├─ {desc}{' ' * padding} {err.linkages.report()}"
-                )
+                residue_msg.append(f"    ├─ {desc}{' ' * padding} {err.linkages.report()}")
                 shows_bond_symbols = True
             else:
                 residue_msg.append(f"    ├ {err.description}")
@@ -439,9 +420,7 @@ def create_pdb_residue_match_error(
             else:
                 atom_len = max(len(s) for s in unmatched_atoms)
                 batch_size = (80) // (atom_len + 2)
-                snipped_atoms = (
-                    len(unmatched_atoms) - max_print_unmatched_lines * batch_size
-                )
+                snipped_atoms = len(unmatched_atoms) - max_print_unmatched_lines * batch_size
                 msg.extend(
                     [
                         "The following atoms were left unidentified:",
@@ -464,11 +443,7 @@ def create_pdb_residue_match_error(
                                 max_print_unmatched_lines,
                             )
                         ),
-                        *(
-                            (f"  ... and {snipped_atoms} more.",)
-                            if snipped_atoms > 0
-                            else ()
-                        ),
+                        *((f"  ... and {snipped_atoms} more.",) if snipped_atoms > 0 else ()),
                     ],
                 )
 
@@ -486,19 +461,12 @@ def create_pdb_residue_match_error(
                                 max_print_unmatched_lines,
                             )
                         ),
-                        *(
-                            (f"  ... and {snipped_bonds} more.",)
-                            if snipped_bonds > 0
-                            else ()
-                        ),
+                        *((f"  ... and {snipped_bonds} more.",) if snipped_bonds > 0 else ()),
                     ],
                 )
 
     if (
-        any(
-            len(resname) <= 3 and resname not in ("UNK", "UNL")
-            for resname in missing_resnames
-        )
+        any(len(resname) <= 3 and resname not in ("UNK", "UNL") for resname in missing_resnames)
         and isinstance(residue_library, CcdCache)
         and not residue_library.auto_download
     ):

@@ -1,6 +1,4 @@
 import pytest
-from openff.toolkit import Molecule
-
 from openff.pablo._utils import (
     __UNSET__,
     assign_stereochemistry_from_3d,
@@ -10,6 +8,8 @@ from openff.pablo._utils import (
     unwrap,
     with_neighbours,
 )
+
+from openff.toolkit import Molecule
 
 
 def test_unset_is_self():

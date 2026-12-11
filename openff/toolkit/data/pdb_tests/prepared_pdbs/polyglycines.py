@@ -41,8 +41,9 @@ from io import StringIO
 from pathlib import Path
 
 from openff.interchange.components._packmol import pack_box
-from openff.toolkit import Molecule, Topology
 from openff.units import Quantity
+
+from openff.toolkit import Molecule, Topology
 
 
 def molecule_from_smiles_and_metadata(

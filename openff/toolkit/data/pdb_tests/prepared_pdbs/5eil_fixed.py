@@ -54,9 +54,7 @@ def main():
                     print("skipping")
                     continue
                 if fe_serial in bs:
-                    line = f"CONECT{a: >5}" + "".join(
-                        f"{b: >5}" for b in bs if b != fe_serial
-                    )
+                    line = f"CONECT{a: >5}" + "".join(f"{b: >5}" for b in bs if b != fe_serial)
                     print(line)
             print(line, file=f)
 

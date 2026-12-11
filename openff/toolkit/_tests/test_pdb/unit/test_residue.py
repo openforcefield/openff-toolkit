@@ -1,6 +1,4 @@
 import pytest
-from openff.toolkit import Molecule
-
 from openff.pablo._tests.utils import get_test_data_path
 from openff.pablo._utils import unwrap
 from openff.pablo.ccd._ccdcache import CcdCache
@@ -9,18 +7,17 @@ from openff.pablo.exceptions import PabloError, ResidueValidationError
 from openff.pablo.residue import (
     AtomDefinition,
     BondDefinition,
-    _Linkages,
     ResidueDefinition,
+    _Linkages,
     _skip_residue_definition_validation,
 )
+
+from openff.toolkit import Molecule
 
 
 class TestBondDefinition:
     def test_flipped(self):
-        assert (
-            BondDefinition.with_defaults("H1", "H2")
-            == BondDefinition.with_defaults("H2", "H1").flipped()
-        )
+        assert BondDefinition.with_defaults("H1", "H2") == BondDefinition.with_defaults("H2", "H1").flipped()
 
     def test_replace_atom1(self):
         with _skip_residue_definition_validation():
@@ -320,17 +317,13 @@ class TestResidueDefinition:
         # Atoms in the linking bond and crosslink keep their names; all other
         # names are replaced by molecule indices
         assert [atom.name for atom in anon_def.atoms] == [
-            atom.name if atom.name in {"N", "C", "SG"} else str(i)
-            for i, atom in enumerate(cys_def.atoms)
+            atom.name if atom.name in {"N", "C", "SG"} else str(i) for i, atom in enumerate(cys_def.atoms)
         ]
 
         # Apart from names, the chemistry is unchanged
         index_to_name = {str(i): atom.name for i, atom in enumerate(cys_def.atoms)}
         renamed = anon_def.replace(
-            atoms=[
-                atom.replace(name=index_to_name.get(atom.name, atom.name))
-                for atom in anon_def.atoms
-            ],
+            atoms=[atom.replace(name=index_to_name.get(atom.name, atom.name)) for atom in anon_def.atoms],
             bonds=[
                 bond.replace(
                     atom1=index_to_name.get(bond.atom1, bond.atom1),
@@ -346,8 +339,7 @@ class TestResidueDefinition:
             index_to_name.get(name, name) for name in anon_def._prior_bond_leaving_atoms
         } == cys_def._prior_bond_leaving_atoms
         assert {
-            index_to_name.get(name, name)
-            for name in anon_def._posterior_bond_leaving_atoms
+            index_to_name.get(name, name) for name in anon_def._posterior_bond_leaving_atoms
         } == cys_def._posterior_bond_leaving_atoms
         assert {
             index_to_name.get(name, name) for name in anon_def._crosslink_leaving_atoms
@@ -426,8 +418,7 @@ class TestResidueDefinition:
         anon_def = ResidueDefinition.anon_from_molecule(molecule)
 
         assert [atom.name for atom in anon_def.atoms] == [
-            atom.name if atom.name in {"N", "C", "SG"} else str(i)
-            for i, atom in enumerate(cys_def.atoms)
+            atom.name if atom.name in {"N", "C", "SG"} else str(i) for i, atom in enumerate(cys_def.atoms)
         ]
 
     @pytest.mark.parametrize("residue_name", ["ACE", "DA"])
@@ -446,18 +437,9 @@ class TestResidueDefinition:
             assert anon_def._can_form_posterior_bond == resdef._can_form_posterior_bond
 
     def test_name_to_atom(self, hoh_def_with_synonyms: ResidueDefinition):
-        assert (
-            hoh_def_with_synonyms.name_to_atom["O"]
-            == hoh_def_with_synonyms.name_to_atom["O1"]
-        )
-        assert (
-            hoh_def_with_synonyms.name_to_atom["H1"]
-            == hoh_def_with_synonyms.name_to_atom["HA"]
-        )
-        assert (
-            hoh_def_with_synonyms.name_to_atom["H2"]
-            == hoh_def_with_synonyms.name_to_atom["HB"]
-        )
+        assert hoh_def_with_synonyms.name_to_atom["O"] == hoh_def_with_synonyms.name_to_atom["O1"]
+        assert hoh_def_with_synonyms.name_to_atom["H1"] == hoh_def_with_synonyms.name_to_atom["HA"]
+        assert hoh_def_with_synonyms.name_to_atom["H2"] == hoh_def_with_synonyms.name_to_atom["HB"]
         assert hoh_def_with_synonyms.name_to_atom["O1"].symbol == "O"
         assert hoh_def_with_synonyms.name_to_atom["HA"].symbol == "H"
         assert hoh_def_with_synonyms.name_to_atom["HB"].symbol == "H"
@@ -826,9 +808,7 @@ class TestResidueDefinition:
         leaving_linking_atom_def: ResidueDefinition,
     ):
         posterior_only = unwrap(
-            linkages
-            for linkages in leaving_linking_atom_def._linkage_combinations
-            if linkages.posterior
+            linkages for linkages in leaving_linking_atom_def._linkage_combinations if linkages.posterior
         )
         graph = leaving_linking_atom_def._to_graph(posterior_only)
 
@@ -840,9 +820,7 @@ class TestResidueDefinition:
         leaving_linking_atom_def: ResidueDefinition,
     ):
         crosslink_only = unwrap(
-            linkages
-            for linkages in leaving_linking_atom_def._linkage_combinations
-            if linkages.crosslink
+            linkages for linkages in leaving_linking_atom_def._linkage_combinations if linkages.crosslink
         )
         graph = leaving_linking_atom_def._to_graph(crosslink_only)
 
@@ -946,9 +924,7 @@ class TestResidueDefinition:
         resdef = ResidueDefinition.anon_from_smiles_marked_leaving("[H:1]C")
         leaving_h = unwrap(atom.name for atom in resdef.atoms if atom.leaving)
         carbon = unwrap(atom.name for atom in resdef.atoms if atom.symbol == "C")
-        absent = unwrap(
-            linkages for linkages in resdef._linkage_combinations if linkages.leavers
-        )
+        absent = unwrap(linkages for linkages in resdef._linkage_combinations if linkages.leavers)
 
         graph = resdef._to_graph(absent)
 
@@ -962,13 +938,9 @@ class TestResidueDefinition:
         # a wildcard and H is dropped from the graph
         resdef = ResidueDefinition.anon_from_smiles_marked_leaving("C[O:1][H:2]")
         oxygen = unwrap(atom.name for atom in resdef.atoms if atom.symbol == "O")
-        hydroxyl_h = unwrap(
-            atom.name for atom in resdef.atoms if atom.leaving and atom.symbol == "H"
-        )
+        hydroxyl_h = unwrap(atom.name for atom in resdef.atoms if atom.leaving and atom.symbol == "H")
         carbon = unwrap(atom.name for atom in resdef.atoms if atom.symbol == "C")
-        absent = unwrap(
-            linkages for linkages in resdef._linkage_combinations if linkages.leavers
-        )
+        absent = unwrap(linkages for linkages in resdef._linkage_combinations if linkages.leavers)
         assert absent.leavers == {oxygen, hydroxyl_h}
 
         graph = resdef._to_graph(absent)
@@ -984,9 +956,7 @@ class TestResidueDefinition:
         resdef = ResidueDefinition.anon_from_smiles_marked_leaving("C1C[O:1]1")
         oxygen = unwrap(atom.name for atom in resdef.atoms if atom.leaving)
         carbons = {atom.name for atom in resdef.atoms if atom.symbol == "C"}
-        absent = unwrap(
-            linkages for linkages in resdef._linkage_combinations if linkages.leavers
-        )
+        absent = unwrap(linkages for linkages in resdef._linkage_combinations if linkages.leavers)
 
         graph = resdef._to_graph(absent)
 
@@ -1028,9 +998,7 @@ class TestResidueDefinition:
         self,
         tmp_ccd_cache: CcdCache,
     ):
-        resdef = unwrap(
-            resdef for resdef in tmp_ccd_cache["LYS"] if resdef.description == "LYSINE"
-        )
+        resdef = unwrap(resdef for resdef in tmp_ccd_cache["LYS"] if resdef.description == "LYSINE")
         with pytest.raises(ResidueValidationError):
             resdef.replace(
                 residue_name="LY6",
@@ -1039,11 +1007,7 @@ class TestResidueDefinition:
                     (
                         atom.replace(leaving=True)
                         if atom.name in {"HZ2", "HZ3"}
-                        else (
-                            atom.replace(synonyms=(*atom.synonyms, "HZ"))
-                            if atom.name == "HZ1"
-                            else atom
-                        )
+                        else (atom.replace(synonyms=(*atom.synonyms, "HZ")) if atom.name == "HZ1" else atom)
                     )
                     for atom in resdef.atoms
                 ],

@@ -5,10 +5,9 @@ from typing import no_type_check
 from urllib.request import urlopen
 
 import openmm
+from openff.pablo._utils import unwrap
 from openmm.app import PDBFile
 from pdbfixer import PDBFixer
-
-from openff.pablo._utils import unwrap
 
 PDBID = "2MUM"
 

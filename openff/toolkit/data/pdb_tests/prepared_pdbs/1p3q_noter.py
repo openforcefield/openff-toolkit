@@ -3,10 +3,9 @@ from pathlib import Path
 from typing import no_type_check
 
 import openmm
+from openff.pablo._utils import unwrap, with_neighbours
 from openmm.app import PDBFile, Topology, element
 from pdbfixer import PDBFixer
-
-from openff.pablo._utils import unwrap, with_neighbours
 
 PDBID = "1p3q"
 
@@ -122,9 +121,7 @@ def main():
     fixer = PDBFixer(pdbid=PDBID)
     fixer.removeHeterogens(keepWater=False)
     fixer.findMissingResidues()
-    last_resi = {
-        chain.index: len([*chain.residues()]) for chain in fixer.topology.chains()
-    }
+    last_resi = {chain.index: len([*chain.residues()]) for chain in fixer.topology.chains()}
     for (chain, res), missing in list(fixer.missingResidues.items()):
         if res == 0 or res == last_resi[chain]:
             del fixer.missingResidues[chain, res]

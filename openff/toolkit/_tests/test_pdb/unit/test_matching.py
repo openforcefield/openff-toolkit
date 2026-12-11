@@ -1,13 +1,13 @@
 from collections.abc import Iterable
 
 import pytest
-from openff.toolkit import Molecule
-
 from openff.pablo._matching import AdditionalDefMatch, ResidueMismatch
 from openff.pablo._pdb_data import ResidueMatch
 from openff.pablo._tests.utils import only_match
 from openff.pablo._utils import unwrap
 from openff.pablo.residue import AtomDefinition, ResidueDefinition
+
+from openff.toolkit import Molecule
 
 
 class TestResidueMatch:
@@ -79,9 +79,7 @@ class TestResidueMatch:
 
     def test_missing_leaving_atoms(self, cys_match_no_leaving: ResidueMatch):
         assert cys_match_no_leaving.missing_leaving_atoms == {
-            atom.name
-            for atom in cys_match_no_leaving.residue_definition.atoms
-            if atom.leaving
+            atom.name for atom in cys_match_no_leaving.residue_definition.atoms if atom.leaving
         }
 
     def test_reject_keeps_linkages(self, cys_match_no_leaving: ResidueMatch):
@@ -103,8 +101,7 @@ class TestResidueMatch:
         assert isinstance(mismatch, ResidueMismatch)
         assert mismatch.linkages == frozenset(cys_def._linkage_combinations)
         assert mismatch.reason == (
-            "Missing leaving atoms (HXT) are not explained by any combination of"
-            + " bonds to other residues"
+            "Missing leaving atoms (HXT) are not explained by any combination of" + " bonds to other residues"
         )
 
     def test_create_split_rejects_missing_non_leaving_atoms(
@@ -290,27 +287,21 @@ class TestSharedLinkingAtom:
         self,
         shared_linking_atom_def: ResidueDefinition,
     ):
-        index_to_atomdef = {
-            i: atom
-            for i, atom in enumerate(shared_linking_atom_def.atoms)
-            if atom.name != "HC3"
-        }
+        index_to_atomdef = {i: atom for i, atom in enumerate(shared_linking_atom_def.atoms) if atom.name != "HC3"}
 
         results = ResidueMatch.create_split(shared_linking_atom_def, index_to_atomdef)
         matches = [result for result in results if isinstance(result, ResidueMatch)]
-        mismatch = unwrap(
-            result for result in results if isinstance(result, ResidueMismatch)
-        )
+        mismatch = unwrap(result for result in results if isinstance(result, ResidueMismatch))
 
-        assert {
-            (match.expects_posterior_bond, match.expects_crosslink) for match in matches
-        } == {(True, False), (False, True)}
+        assert {(match.expects_posterior_bond, match.expects_crosslink) for match in matches} == {
+            (True, False),
+            (False, True),
+        }
         assert mismatch.linkages == frozenset(
             shared_linking_atom_def._linkage_combinations,
         ) - {match.linkages for match in matches}
         assert mismatch.reason == (
-            "Missing leaving atoms (HC3) are not explained by these combinations of"
-            + " bonds to other residues"
+            "Missing leaving atoms (HC3) are not explained by these combinations of" + " bonds to other residues"
         )
 
     def test_create_split_single_match_when_leaving_atoms_present(
@@ -322,14 +313,11 @@ class TestSharedLinkingAtom:
             dict(enumerate(shared_linking_atom_def.atoms)),
         )
         match = unwrap(result for result in results if isinstance(result, ResidueMatch))
-        mismatch = unwrap(
-            result for result in results if isinstance(result, ResidueMismatch)
-        )
+        mismatch = unwrap(result for result in results if isinstance(result, ResidueMismatch))
 
         assert match.linkages.leavers == frozenset()
         assert mismatch.reason == (
-            "No leaving atoms are missing, but these combinations of bonds to other"
-            + " residues remove some"
+            "No leaving atoms are missing, but these combinations of bonds to other" + " residues remove some"
         )
 
     def additional_def_match(
@@ -348,8 +336,7 @@ class TestSharedLinkingAtom:
         linkages = unwrap(
             linkages
             for linkages in resdef._linkage_combinations
-            if linkages.leavers == frozenset({"HC3"})
-            and (linkages.crosslink == partner_name.endswith("_CROSSLINK"))
+            if linkages.leavers == frozenset({"HC3"}) and (linkages.crosslink == partner_name.endswith("_CROSSLINK"))
         )
         return AdditionalDefMatch.from_mapping(mapping, resdef, linkages)
 

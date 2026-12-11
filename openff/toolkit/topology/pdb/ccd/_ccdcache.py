@@ -7,10 +7,9 @@ from typing import TYPE_CHECKING, Literal, Self, no_type_check, overload
 from urllib.error import URLError
 from urllib.request import HTTPError, urlopen
 
-from openmm.app.internal.pdbx.reader.PdbxReader import PdbxReader
-
 from openff.pablo._utils import flatten
 from openff.pablo.exceptions import PabloError
+from openmm.app.internal.pdbx.reader.PdbxReader import PdbxReader
 
 from ..chem import PEPTIDE_BOND, PHOSPHODIESTER_BOND
 from ..residue import (
@@ -368,12 +367,8 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
                 PdbxReader(file).read(data)
             block = data[0]
 
-            parent_residue_name = (
-                block.getObj("chem_comp").getValue("mon_nstd_parent_comp_id").upper()
-            )
-            parent_residue_name = (
-                None if parent_residue_name == "?" else parent_residue_name
-            )
+            parent_residue_name = block.getObj("chem_comp").getValue("mon_nstd_parent_comp_id").upper()
+            parent_residue_name = None if parent_residue_name == "?" else parent_residue_name
             residueName = block.getObj("chem_comp").getValue("id").upper()
             residue_description = block.getObj("chem_comp").getValue("name")
             linking_type = block.getObj("chem_comp").getValue("type").upper()
@@ -392,9 +387,7 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
                 AtomDefinition(
                     name=row[atomNameCol],
                     synonyms=tuple(
-                        [row[altAtomNameCol]]
-                        if row[altAtomNameCol] != row[atomNameCol]
-                        else [],
+                        [row[altAtomNameCol]] if row[altAtomNameCol] != row[atomNameCol] else [],
                     ),
                     symbol=row[symbolCol][0:1].upper() + row[symbolCol][1:].lower(),
                     leaving=row[leavingCol] == "Y",
@@ -416,9 +409,7 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
                     BondDefinition(
                         atom1=row[atom1Col],
                         atom2=row[atom2Col],
-                        order={"SING": 1, "DOUB": 2, "TRIP": 3, "QUAD": 4}[
-                            row[orderCol]
-                        ],
+                        order={"SING": 1, "DOUB": 2, "TRIP": 3, "QUAD": 4}[row[orderCol]],
                         aromatic=row[aromaticCol] == "Y",
                         stereo=None if row[stereoCol] == "N" else row[stereoCol],
                     )
@@ -457,8 +448,7 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
 
     def with_(
         self,
-        definitions: Mapping[str, Sequence[ResidueDefinition]]
-        | Iterable[ResidueDefinition],
+        definitions: Mapping[str, Sequence[ResidueDefinition]] | Iterable[ResidueDefinition],
     ) -> Self:
         """
         Get a copy of this ``CcdCache`` with additional definitions added.
@@ -527,8 +517,7 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
 
     def with_replaced(
         self,
-        definitions: Mapping[str, Sequence[ResidueDefinition]]
-        | Iterable[ResidueDefinition],
+        definitions: Mapping[str, Sequence[ResidueDefinition]] | Iterable[ResidueDefinition],
     ) -> Self:
         """
         Get a copy of this ``CcdCache`` with some definitions replaced.
@@ -721,11 +710,7 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
                         f"{residue.residue_name} not supported: existing crosslink",
                     )
 
-                leaving_fragment = {
-                    atom
-                    for atom in residue.atoms_bonded_to(bond.atom1)
-                    if atom in leavers
-                }
+                leaving_fragment = {atom for atom in residue.atoms_bonded_to(bond.atom1) if atom in leavers}
                 atoms_to_check = set(leaving_fragment)
                 checked_atoms = {bond.atom1}
                 while len(atoms_to_check) != 0:
@@ -757,11 +742,7 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
                 new_residue = residue.replace(
                     crosslink=bond,
                     atoms=tuple(
-                        (
-                            atom.replace(leaving=True)
-                            if atom.name in leaving_fragment
-                            else atom
-                        )
+                        (atom.replace(leaving=True) if atom.name in leaving_fragment else atom)
                         for atom in residue.atoms
                     ),
                 )
@@ -822,9 +803,7 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
         """
 
         def add_vsites_to_water(resdef: ResidueDefinition) -> list[ResidueDefinition]:
-            if resdef.n_expected_atoms == 3 and {
-                atom.name for atom in resdef.atoms
-            } == {"O", "H1", "H2"}:
+            if resdef.n_expected_atoms == 3 and {atom.name for atom in resdef.atoms} == {"O", "H1", "H2"}:
                 return [
                     resdef,
                     resdef.replace(virtual_sites=["EPW"]),
@@ -903,9 +882,7 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
             # come up with
             for i, variant in enumerate(resdef_variants[1:]):
                 # Filter out duplicate variants
-                if not any(
-                    variant._is_isomorphic_to(other) for other in resdef_variants[:i]
-                ):
+                if not any(variant._is_isomorphic_to(other) for other in resdef_variants[:i]):
                     new_resdefs.append(variant)
         if len(new_resdefs) == 0:
             raise PabloError("no new protonation variants added")

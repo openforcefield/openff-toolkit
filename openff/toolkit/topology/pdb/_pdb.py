@@ -7,9 +7,6 @@ from pathlib import Path
 from typing import IO, Literal
 
 import numpy as np
-from openff.toolkit import Molecule, Topology
-from openff.units import unit
-
 from openff.pablo._matching import SuccessfulMatch
 from openff.pablo._pdb_data import PdbData
 from openff.pablo._std_ccd_cache import STD_CCD_CACHE
@@ -20,6 +17,9 @@ from openff.pablo._utils import (
 )
 from openff.pablo.exceptions import PabloError
 from openff.pablo.residue import ResidueDefinition
+from openff.units import unit
+
+from openff.toolkit import Molecule, Topology
 
 __all__ = [
     "topology_from_pdb",
@@ -210,12 +210,7 @@ def _build_topology(
 
     molecules: list[Molecule] = []
     for rdmol in rdmol.split_molecule_fragments():
-        offmol = (
-            rdmol.edit()
-            .assign_stereochemistry_from_3d_and()
-            .freeze()
-            .to_openff_molecule()
-        )
+        offmol = rdmol.edit().assign_stereochemistry_from_3d_and().freeze().to_openff_molecule()
         offmol.add_default_hierarchy_schemes()
         molecules.append(offmol)
 
@@ -226,9 +221,7 @@ def _build_topology(
     if topology_pdb_indices != sorted(topology_pdb_indices):
         logger.debug(
             "\n".join(
-                f"topology index {j: <7} has pdb index {i: <7}"
-                for j, i in enumerate(topology_pdb_indices)
-                if i != j
+                f"topology index {j: <7} has pdb index {i: <7}" for j, i in enumerate(topology_pdb_indices) if i != j
             ),
         )
         warnings.warn(

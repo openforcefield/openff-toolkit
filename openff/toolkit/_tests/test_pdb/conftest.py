@@ -2,14 +2,14 @@ from collections import defaultdict
 from pathlib import Path
 
 import pytest
-from openff.toolkit import Molecule, Topology
-
 from openff.pablo import STD_CCD_CACHE
 from openff.pablo._pdb_data import PdbData, ResidueMatch
 from openff.pablo._tests.utils import get_test_data_path, only_match
 from openff.pablo.ccd import CcdCache
 from openff.pablo.chem import DISULFIDE_BOND, PEPTIDE_BOND
 from openff.pablo.residue import AtomDefinition, BondDefinition, ResidueDefinition
+
+from openff.toolkit import Molecule, Topology
 
 
 @pytest.fixture(
@@ -215,9 +215,7 @@ def cys_def_deprotonated_sidechain(
 
     return ResidueDefinition(
         atoms=tuple(atoms),
-        bonds=tuple(
-            bond for bond in cys_def.bonds if "HG" not in [bond.atom1, bond.atom2]
-        ),
+        bonds=tuple(bond for bond in cys_def.bonds if "HG" not in [bond.atom1, bond.atom2]),
         crosslink=DISULFIDE_BOND,
         linking_bond=PEPTIDE_BOND,
         description="CYSTEINE",
@@ -416,9 +414,7 @@ def cys_match_no_leaving(cys_def: ResidueDefinition) -> ResidueMatch:
     counter = iter(range(len(cys_def.atoms)))
     return only_match(
         residue_definition=cys_def,
-        index_to_atomdef={
-            next(counter): atom for atom in cys_def.atoms if not atom.leaving
-        },
+        index_to_atomdef={next(counter): atom for atom in cys_def.atoms if not atom.leaving},
     )
 
 
@@ -429,11 +425,7 @@ def cys_match_no_leaving_deprotonated_sidechain(
     counter = iter(range(len(cys_def_deprotonated_sidechain.atoms)))
     return only_match(
         residue_definition=cys_def_deprotonated_sidechain,
-        index_to_atomdef={
-            next(counter): atom
-            for atom in cys_def_deprotonated_sidechain.atoms
-            if not atom.leaving
-        },
+        index_to_atomdef={next(counter): atom for atom in cys_def_deprotonated_sidechain.atoms if not atom.leaving},
     )
 
 

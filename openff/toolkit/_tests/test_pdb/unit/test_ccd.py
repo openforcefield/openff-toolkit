@@ -1,7 +1,6 @@
 from tempfile import TemporaryDirectory
 
 import pytest
-
 from openff.pablo._utils import unwrap
 from openff.pablo.ccd._ccdcache import CcdCache
 from openff.pablo.residue import ResidueDefinition
@@ -258,9 +257,7 @@ def test_water(tmp_ccd_cache: CcdCache):
 
     ccd_with_sol = tmp_ccd_cache.with_([hoh.replace(residue_name="SOL")])
 
-    sol = unwrap(
-        resdef for resdef in ccd_with_sol["SOL"] if resdef.n_expected_atoms == 3
-    )
+    sol = unwrap(resdef for resdef in ccd_with_sol["SOL"] if resdef.n_expected_atoms == 3)
     assert sol.virtual_sites == ()
     assert [atom.name for atom in sol.atoms] == ["O", "H1", "H2"]
 
@@ -301,9 +298,7 @@ def test_with_varied_protonation_gly_backbones(
             basic=[("N", "H3"), ("OXT", "HXT")],
         )
 
-    assert sorted(
-        sorted(resdef.description.split()) for resdef in ccd_cache["GLY"]
-    ) == sorted(
+    assert sorted(sorted(resdef.description.split()) for resdef in ccd_cache["GLY"]) == sorted(
         [
             sorted(["GLYCINE", "NEUTRAL"]),
             sorted(["GLYCINE", "NEUTRAL", "-HXT"]),

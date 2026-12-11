@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import xdg.BaseDirectory as xdg_base_dir
-
 from openff.pablo.chem import PEPTIDE_BOND
 from openff.pablo.residue import ResidueDefinition
 

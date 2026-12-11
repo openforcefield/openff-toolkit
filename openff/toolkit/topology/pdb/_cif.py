@@ -2,7 +2,6 @@ import math
 from collections.abc import Iterable
 
 import gemmi
-
 from openff.pablo._utils import flatten
 from openff.pablo.exceptions import PabloError
 
@@ -110,16 +109,11 @@ def parse_cif(string: str) -> list[dict[str, list[str]]]:
                 if any(tag in blocks[-1] for tag in tags):
                     raise PabloError("tag cannot be set twice")
                 blocks[-1].update(
-                    {
-                        tag: [loop[j, i] for j in range(loop.length())]
-                        for i, tag in enumerate(loop.tags)
-                    },
+                    {tag: [loop[j, i] for j in range(loop.length())] for i, tag in enumerate(loop.tags)},
                 )
                 blocks[-1].update(
                     {
-                        tag + ".__pablo__line_no": [
-                            str(first_row_line_no + j) for j in range(loop.length())
-                        ]
+                        tag + ".__pablo__line_no": [str(first_row_line_no + j) for j in range(loop.length())]
                         for tag in loop.tags
                     },
                 )

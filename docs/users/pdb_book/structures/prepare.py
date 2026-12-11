@@ -1,10 +1,9 @@
 from io import StringIO
 from sys import argv
 
+from openff.pablo import topology_from_pdb
 from openmm.app import PDBFile
 from pdbfixer import PDBFixer
-
-from openff.pablo import topology_from_pdb
 
 fname = argv[1]
 

@@ -1,14 +1,14 @@
 from collections.abc import Collection, Mapping
 
 import pytest
-from openff.toolkit import Molecule, Topology
-from openff.toolkit.utils.exceptions import UnassignedChemistryInPDBError
-
 from openff.pablo._pdb import topology_from_pdb
 from openff.pablo._tests.utils import get_test_data_path
 from openff.pablo._utils import sort_tuple
 from openff.pablo.ccd._ccdcache import CcdCache
 from openff.pablo.residue import ResidueDefinition
+
+from openff.toolkit import Molecule, Topology
+from openff.toolkit.utils.exceptions import UnassignedChemistryInPDBError
 
 FAST_PDBS: list[tuple[str, list[Molecule], list[ResidueDefinition]]] = [
     (
@@ -123,9 +123,7 @@ def connectivity_and_atom_order_and_net_residue_charge_and_metadata_matches_lega
         legacy_top: Topology = Topology.from_pdb(
             filename,
             unique_molecules=unknown_molecules,
-            _additional_substructures=[
-                resdef.to_openff_molecule() for resdef in additional_substructures
-            ],
+            _additional_substructures=[resdef.to_openff_molecule() for resdef in additional_substructures],
         )
     except UnassignedChemistryInPDBError as e:
         pytest.skip(f"PDB file {pdbfile} cannot be loaded by legacy loader")
@@ -152,26 +150,16 @@ def connectivity_and_atom_order_and_net_residue_charge_and_metadata_matches_lega
             assert pablo_atom.symbol == legacy_atom.symbol
             # Legacy loader converts "A000" to "10000". New loader is more
             # hygienic about this, so it needs to be stringified
-            assert (
-                str(pablo_atom.metadata["residue_number"])
-                == legacy_atom.metadata["residue_number"]
-            )
+            assert str(pablo_atom.metadata["residue_number"]) == legacy_atom.metadata["residue_number"]
             for key in [
                 "residue_name",
                 "chain_id",
                 "insertion_code",
             ]:
-                assert pablo_atom.metadata[key] == legacy_atom.metadata[key], (
-                    f"{key} in {pablo_atom.metadata}"
-                )
+                assert pablo_atom.metadata[key] == legacy_atom.metadata[key], f"{key} in {pablo_atom.metadata}"
 
-        pablo_bonds = {
-            sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in pablo_mol.bonds
-        }
-        legacy_bonds = {
-            sort_tuple((bond.atom1_index, bond.atom2_index))
-            for bond in legacy_mol.bonds
-        }
+        pablo_bonds = {sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in pablo_mol.bonds}
+        legacy_bonds = {sort_tuple((bond.atom1_index, bond.atom2_index)) for bond in legacy_mol.bonds}
         assert pablo_bonds == legacy_bonds
 
     for pablo_res, legacy_res in zip(pablo_top.residues, legacy_top.residues):

@@ -1,5 +1,4 @@
 import pytest
-
 from openff.pablo._rdkit import RdMol
 
 

@@ -3,11 +3,11 @@ Exceptions for the PDB loader.
 """
 
 __all__ = [
-    "PabloError",
-    "ResidueValidationError",
-    "PdbResidueMatchError",
-    "UnknownOrAmbiguousSerialInConectError",
     "MissingAtomError",
+    "PabloError",
+    "PdbResidueMatchError",
+    "ResidueValidationError",
+    "UnknownOrAmbiguousSerialInConectError",
 ]
 
 

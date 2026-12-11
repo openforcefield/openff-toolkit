@@ -12,11 +12,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
-from typing import TYPE_CHECKING, DefaultDict, Literal, Self, TextIO
-
-from openff.toolkit.topology import Molecule
-from openff.toolkit.utils import RDKitToolkitWrapper
-from openff.units import elements, unit
+from typing import TYPE_CHECKING, Literal, Self, TextIO
 
 from openff.pablo._graph import Graph
 from openff.pablo._rdkit import PERIODIC_TABLE, RdSmarts
@@ -29,6 +25,10 @@ from openff.pablo._utils import (
     unwrap,
 )
 from openff.pablo.exceptions import PabloError, ResidueValidationError
+from openff.units import elements, unit
+
+from openff.toolkit.topology import Molecule
+from openff.toolkit.utils import RDKitToolkitWrapper
 
 if TYPE_CHECKING:
     import IPython.core.display
@@ -121,15 +121,13 @@ class AtomDefinition:
         leaving: bool | __UNSET__ = __UNSET__(),
         charge: int | __UNSET__ = __UNSET__(),
         aromatic: bool | __UNSET__ = __UNSET__(),
-        stereo: Literal["S", "R"] | None | __UNSET__ = __UNSET__(),
+        stereo: Literal["S", "R"] | None | __UNSET__ = __UNSET__(),  # noqa: RUF036 -- unset sentinel should go last
     ) -> Self:
         """Return a copy of ``self`` with the specified attributes replaced."""
         return self.__class__(
             name=self.name if isinstance(name, __UNSET__) else name,
             symbol=self.symbol if isinstance(symbol, __UNSET__) else symbol,
-            synonyms=(
-                self.synonyms if isinstance(synonyms, __UNSET__) else tuple(synonyms)
-            ),
+            synonyms=(self.synonyms if isinstance(synonyms, __UNSET__) else tuple(synonyms)),
             leaving=self.leaving if isinstance(leaving, __UNSET__) else leaving,
             charge=self.charge if isinstance(charge, __UNSET__) else charge,
             aromatic=self.aromatic if isinstance(aromatic, __UNSET__) else aromatic,
@@ -142,10 +140,7 @@ class AtomDefinition:
             + (f", synonyms={self.synonyms!r}" if self.synonyms else "")
             + (
                 f", symbol={self.symbol!r}"
-                if (
-                    self.symbol == ""
-                    or not self.name.upper().startswith(self.symbol.upper())
-                )
+                if (self.symbol == "" or not self.name.upper().startswith(self.symbol.upper()))
                 else ""
             )
             + ", ...)"
@@ -206,7 +201,7 @@ class BondDefinition:
         atom2: str | __UNSET__ = __UNSET__(),
         order: int | __UNSET__ = __UNSET__(),
         aromatic: bool | __UNSET__ = __UNSET__(),
-        stereo: Literal["E", "Z"] | None | __UNSET__ = __UNSET__(),
+        stereo: Literal["E", "Z"] | None | __UNSET__ = __UNSET__(),  # noqa: RUF036 -- unset sentinel should go last
     ) -> Self:
         """Return a copy of ``self`` with the specified attributes replaced."""
         return self.__class__(
@@ -242,11 +237,7 @@ class _Linkages:
         Each is ``"←"``, ``"×"`` and ``"→"`` respectively if the bond is formed
         and ``"·"`` if not.
         """
-        return (
-            ("←" if self.prior else "·")
-            + ("×" if self.crosslink else "·")
-            + ("→" if self.posterior else "·")
-        )
+        return ("←" if self.prior else "·") + ("×" if self.crosslink else "·") + ("→" if self.posterior else "·")
 
 
 type ResidueGraph = Graph[AtomDefinition, BondDefinition, _Linkages]
@@ -368,35 +359,21 @@ class ResidueDefinition:
         *,
         residue_name: str | __UNSET__ = __UNSET__(),
         description: str | __UNSET__ = __UNSET__(),
-        linking_bond: BondDefinition | None | __UNSET__ = __UNSET__(),
-        crosslink: BondDefinition | None | __UNSET__ = __UNSET__(),
+        linking_bond: BondDefinition | None | __UNSET__ = __UNSET__(),  # noqa: RUF036 -- unset sentinel should go last
+        crosslink: BondDefinition | None | __UNSET__ = __UNSET__(),  # noqa: RUF036 -- unset sentinel should go last
         atoms: Iterable[AtomDefinition] | __UNSET__ = __UNSET__(),
         bonds: Iterable[BondDefinition] | __UNSET__ = __UNSET__(),
         virtual_sites: Iterable[str] | __UNSET__ = __UNSET__(),
     ) -> Self:
         """Return a copy of ``self`` with the specified attributes replaced."""
         return self.__class__(
-            residue_name=(
-                self.residue_name
-                if isinstance(residue_name, __UNSET__)
-                else residue_name
-            ),
-            description=(
-                self.description if isinstance(description, __UNSET__) else description
-            ),
-            linking_bond=(
-                self.linking_bond
-                if isinstance(linking_bond, __UNSET__)
-                else linking_bond
-            ),
+            residue_name=(self.residue_name if isinstance(residue_name, __UNSET__) else residue_name),
+            description=(self.description if isinstance(description, __UNSET__) else description),
+            linking_bond=(self.linking_bond if isinstance(linking_bond, __UNSET__) else linking_bond),
             crosslink=self.crosslink if isinstance(crosslink, __UNSET__) else crosslink,
             atoms=self.atoms if isinstance(atoms, __UNSET__) else tuple(atoms),
             bonds=self.bonds if isinstance(bonds, __UNSET__) else tuple(bonds),
-            virtual_sites=(
-                self.virtual_sites
-                if isinstance(virtual_sites, __UNSET__)
-                else tuple(virtual_sites)
-            ),
+            virtual_sites=(self.virtual_sites if isinstance(virtual_sites, __UNSET__) else tuple(virtual_sites)),
         )
 
     @property
@@ -455,11 +432,7 @@ class ResidueDefinition:
         if self.crosslink is not None:
             linking_atoms.append((self.crosslink.atom1, self.crosslink.order))
         for linking_atom, bond_order in linking_atoms:
-            bonded_atoms = [
-                atom
-                for atom in self.atoms_bonded_to(linking_atom)
-                if self.name_to_atom[atom].leaving
-            ]
+            bonded_atoms = [atom for atom in self.atoms_bonded_to(linking_atom) if self.name_to_atom[atom].leaving]
             if len(bonded_atoms) > 1:
                 raise ResidueValidationError(
                     f"{self.residue_name} ({self.description}): Linking atom"
@@ -474,8 +447,7 @@ class ResidueDefinition:
                 (leaving_atom, core_atom)
                 for leaving_atom in self._leaving_fragment_of(linking_atom)
                 for core_atom in self.atoms_bonded_to(leaving_atom)
-                if core_atom != linking_atom
-                and not self.name_to_atom[core_atom].leaving
+                if core_atom != linking_atom and not self.name_to_atom[core_atom].leaving
             )
             if dangling_bonds:
                 raise ResidueValidationError(
@@ -488,10 +460,7 @@ class ResidueDefinition:
             replaced_bond_order = unwrap(
                 bond.order
                 for bond in self.bonds
-                if (
-                    sort_tuple((bond.atom1, bond.atom2))
-                    == sort_tuple((linking_atom, bonded_atom))
-                )
+                if (sort_tuple((bond.atom1, bond.atom2)) == sort_tuple((linking_atom, bonded_atom)))
             )
             if bond_order != replaced_bond_order:
                 raise ResidueValidationError(
@@ -650,9 +619,7 @@ class ResidueDefinition:
             :py:data:`openff.pablo.ResidueDefinition.description`
         """
         if residue_name is None:
-            atom_residue_names = {
-                atom.metadata.get("residue_name", None) for atom in molecule.atoms
-            }
+            atom_residue_names = {atom.metadata.get("residue_name", None) for atom in molecule.atoms}
             if len(atom_residue_names) == 1:
                 atom_residue_name = unwrap(atom_residue_names)
                 if isinstance(atom_residue_name, str):
@@ -858,7 +825,7 @@ class ResidueDefinition:
             allow_undefined_stereo=True,
         )
 
-        neighbours: DefaultDict[int, set[int]] = defaultdict(set)
+        neighbours: defaultdict[int, set[int]] = defaultdict(set)
         for atom1, atom2 in molecule.nth_degree_neighbors(1):
             neighbours[atom1.molecule_atom_index].add(atom2.molecule_atom_index)
             neighbours[atom2.molecule_atom_index].add(atom1.molecule_atom_index)
@@ -903,7 +870,7 @@ class ResidueDefinition:
             allow_undefined_stereo=True,
         )
 
-        neighbours: DefaultDict[int, set[int]] = defaultdict(set)
+        neighbours: defaultdict[int, set[int]] = defaultdict(set)
         for atom1, atom2 in molecule.nth_degree_neighbors(1):
             neighbours[atom1.molecule_atom_index].add(atom2.molecule_atom_index)
             neighbours[atom2.molecule_atom_index].add(atom1.molecule_atom_index)
@@ -1002,9 +969,7 @@ class ResidueDefinition:
                 stereochemistry=atom.stereo,
                 name=atom.name,
                 metadata={
-                    "residue_name": (
-                        "" if self.residue_name is None else self.residue_name
-                    ),
+                    "residue_name": ("" if self.residue_name is None else self.residue_name),
                     "leaving_atom": atom.leaving,
                     "substructure_atom": not atom.leaving,
                     "synonyms": " ".join(atom.synonyms),
@@ -1116,27 +1081,15 @@ class ResidueDefinition:
 
     @cached_property
     def _posterior_bond_leaving_atoms(self) -> set[str]:
-        return (
-            set()
-            if self.linking_bond is None
-            else self._leaving_fragment_of(self._posterior_bond_linking_atom)
-        )
+        return set() if self.linking_bond is None else self._leaving_fragment_of(self._posterior_bond_linking_atom)
 
     @cached_property
     def _prior_bond_leaving_atoms(self) -> set[str]:
-        return (
-            set()
-            if self.linking_bond is None
-            else self._leaving_fragment_of(self._prior_bond_linking_atom)
-        )
+        return set() if self.linking_bond is None else self._leaving_fragment_of(self._prior_bond_linking_atom)
 
     @cached_property
     def _crosslink_leaving_atoms(self) -> set[str]:
-        return (
-            set()
-            if self.crosslink is None
-            else self._leaving_fragment_of(self.crosslink.atom1)
-        )
+        return set() if self.crosslink is None else self._leaving_fragment_of(self.crosslink.atom1)
 
     @property
     def _prior_bond_linking_atom(self) -> str:
@@ -1225,10 +1178,7 @@ class ResidueDefinition:
             else None,
         ]
         unassigned_fragments = sorted(
-            {
-                frozenset(self._leaving_fragment_with(name))
-                for name in self._unassigned_leaving_atoms()
-            },
+            {frozenset(self._leaving_fragment_with(name)) for name in self._unassigned_leaving_atoms()},
             key=sorted,
         )
 
@@ -1303,11 +1253,7 @@ class ResidueDefinition:
         return self.replace(
             bonds=[bond for bond in self.bonds if name not in [bond.atom1, bond.atom2]],
             atoms=[
-                (
-                    atom.replace(charge=atom.charge - 1)
-                    if atom.name == neighbour
-                    else atom
-                )
+                (atom.replace(charge=atom.charge - 1) if atom.name == neighbour else atom)
                 for atom in self.atoms
                 if atom.name != name
             ],
@@ -1352,11 +1298,7 @@ class ResidueDefinition:
             ],
             atoms=[
                 *(
-                    (
-                        atom.replace(charge=atom.charge + 1)
-                        if atom.name == heavy_atom_name
-                        else atom
-                    )
+                    (atom.replace(charge=atom.charge + 1) if atom.name == heavy_atom_name else atom)
                     for atom in self.atoms
                 ),
                 AtomDefinition.with_defaults(
@@ -1467,10 +1409,7 @@ class ResidueDefinition:
         )
 
     def _possible_prior_bond_names_gen(self) -> Iterator[tuple[str, str]]:
-        if (
-            self.linking_bond is None
-            or self._prior_bond_linking_atom not in self.canonical_name_to_atom
-        ):
+        if self.linking_bond is None or self._prior_bond_linking_atom not in self.canonical_name_to_atom:
             return
         linking_atom = self.canonical_name_to_atom[self._prior_bond_linking_atom]
         for linking_name in (linking_atom.name, *linking_atom.synonyms):
@@ -1481,10 +1420,7 @@ class ResidueDefinition:
         return set(self._possible_prior_bond_names_gen())
 
     def _possible_posterior_bond_names_gen(self) -> Iterator[tuple[str, str]]:
-        if (
-            self.linking_bond is None
-            or self._posterior_bond_linking_atom not in self.canonical_name_to_atom
-        ):
+        if self.linking_bond is None or self._posterior_bond_linking_atom not in self.canonical_name_to_atom:
             return
         linking_atom = self.canonical_name_to_atom[self._posterior_bond_linking_atom]
         for linking_name in (linking_atom.name, *linking_atom.synonyms):
@@ -1495,10 +1431,7 @@ class ResidueDefinition:
         return set(self._possible_posterior_bond_names_gen())
 
     def _possible_crosslink_bond_names_gen(self) -> Iterator[tuple[str, str]]:
-        if (
-            self.crosslink is None
-            or self.crosslink.atom1 not in self.canonical_name_to_atom
-        ):
+        if self.crosslink is None or self.crosslink.atom1 not in self.canonical_name_to_atom:
             return
         linking_atom = self.canonical_name_to_atom[self.crosslink.atom1]
         for linking_name in (linking_atom.name, *linking_atom.synonyms):
@@ -1511,9 +1444,7 @@ class ResidueDefinition:
     def _unassigned_leaving_atoms(self) -> set[str]:
         all_leaving_atoms = {atom.name for atom in self.atoms if atom.leaving}
         assigned_leaving_atoms = (
-            self._prior_bond_leaving_atoms
-            | self._posterior_bond_leaving_atoms
-            | self._crosslink_leaving_atoms
+            self._prior_bond_leaving_atoms | self._posterior_bond_leaving_atoms | self._crosslink_leaving_atoms
         )
         return all_leaving_atoms.difference(assigned_leaving_atoms)
 
@@ -1589,18 +1520,12 @@ class ResidueDefinition:
         # A leaving atom that is absent but not removed by any bond is replaced
         # by a wildcard that may match any atom, bonded to the same core atoms
         for name in sorted(linkages.leavers - bond_leavers):
-            bonds_to_core = [
-                bond
-                for bond in self.bonds_to(name)
-                if not self.name_to_atom[bond.atom2].leaving
-            ]
+            bonds_to_core = [bond for bond in self.bonds_to(name) if not self.name_to_atom[bond.atom2].leaving]
             if len(bonds_to_core) == 0:
                 continue
             wildcard_atom = AtomDefinition.with_defaults(name, "", leaving=True)
             graph.add_node(wildcard_atom)
-            graph.add_edges_from(
-                (wildcard_atom, nodes[bond.atom2], bond) for bond in bonds_to_core
-            )
+            graph.add_edges_from((wildcard_atom, nodes[bond.atom2], bond) for bond in bonds_to_core)
 
         # Add the wildcard atoms (and their bonds) for the linkages
         for linking_atom, bond, partner_name in external_bonds:
@@ -1629,9 +1554,7 @@ class ResidueDefinition:
         offmol = self.to_openff_molecule()
 
         highlight = set(highlight)
-        highlight_atoms = [
-            i for i, atom in enumerate(offmol.atoms) if atom.name in highlight
-        ]
+        highlight_atoms = [i for i, atom in enumerate(offmol.atoms) if atom.name in highlight]
 
         deemphasize_atoms = [i for i, atom in enumerate(self.atoms) if atom.leaving]
 
@@ -1684,21 +1607,11 @@ class ResidueDefinition:
             bond = unwrap(
                 bond
                 for bond in self.bonds
-                if (
-                    bond.atom1 == linking_atom
-                    and self.canonical_name_to_atom[bond.atom2].leaving
-                )
-                or (
-                    bond.atom2 == linking_atom
-                    and self.canonical_name_to_atom[bond.atom1].leaving
-                )
+                if (bond.atom1 == linking_atom and self.canonical_name_to_atom[bond.atom2].leaving)
+                or (bond.atom2 == linking_atom and self.canonical_name_to_atom[bond.atom1].leaving)
             )
-            atom1_idx = unwrap(
-                i for i, atom in enumerate(offmol.atoms) if atom.name == bond.atom1
-            )
-            atom2_idx = unwrap(
-                i for i, atom in enumerate(offmol.atoms) if atom.name == bond.atom2
-            )
+            atom1_idx = unwrap(i for i, atom in enumerate(offmol.atoms) if atom.name == bond.atom1)
+            atom2_idx = unwrap(i for i, atom in enumerate(offmol.atoms) if atom.name == bond.atom2)
 
             bond_notes[atom1_idx, atom2_idx] = f"{linkage} to '{partner_atom}'"
 
@@ -1778,9 +1691,7 @@ class ResidueDefinition:
             if argvalue is None:
                 argvalue = [nonevalue] * len(product_smarts)
             elif len(argvalue) < len(product_smarts):
-                argvalue = list(argvalue) + [nonevalue] * (
-                    len(product_smarts) - len(argvalue)
-                )
+                argvalue = list(argvalue) + [nonevalue] * (len(product_smarts) - len(argvalue))
             elif len(argvalue) > len(product_smarts):
                 raise PabloError(
                     f"too many {argname}: expected at most {len(product_smarts)}",
@@ -1792,8 +1703,7 @@ class ResidueDefinition:
                 ):
                     if forbidden and value is not nonevalue:
                         raise PabloError(
-                            f"{argname}[{i}] is {value} but must be {nonevalue}"
-                            + " for anonymous product",
+                            f"{argname}[{i}] is {value} but must be {nonevalue}" + " for anonymous product",
                         )
 
             return argvalue
@@ -1910,9 +1820,7 @@ class ResidueDefinition:
                 if degree is not None:
                     degree -= 1
                 atom_degrees[i] = degree
-                atom_available_valences[i] = [
-                    j - int(bond.order) for j in atom_available_valences[i]
-                ]
+                atom_available_valences[i] = [j - int(bond.order) for j in atom_available_valences[i]]
         # Now add more dummy atoms to fill out degrees
         for atom, degree, available_valences in zip(
             atoms,

@@ -1,7 +1,6 @@
 from pathlib import Path
 
 import pytest
-
 from openff.pablo._matching import (
     NoResidueDefinitions,
     ResidueMismatch,
@@ -18,11 +17,7 @@ from openff.pablo.residue import AtomDefinition, BondDefinition, ResidueDefiniti
 def test_can_load_pdb_file_from_file_name(pdbfn: Path):
     data = PdbData.from_file(pdbfn)
     n_atom_records = len(
-        [
-            line
-            for line in pdbfn.read_text().splitlines()
-            if line.startswith("ATOM  ") or line.startswith("HETATM")
-        ],
+        [line for line in pdbfn.read_text().splitlines() if line.startswith("ATOM  ") or line.startswith("HETATM")],
     )
     for field_name in [
         "name",
@@ -50,11 +45,7 @@ def test_can_load_pdb_file_from_file_oobject(pdbfn: Path):
     with open(pdbfn) as f:
         data = PdbData.from_file_object(f)
     n_atom_records = len(
-        [
-            line
-            for line in pdbfn.read_text().splitlines()
-            if line.startswith("ATOM  ") or line.startswith("HETATM")
-        ],
+        [line for line in pdbfn.read_text().splitlines() if line.startswith("ATOM  ") or line.startswith("HETATM")],
     )
     for field_name in [
         "name",
@@ -335,11 +326,7 @@ def test_subset_matches_residue_succeeds_when_all_leaving_atoms_absent(
     assert unwrap(
         only_matched(
             cys_data.subset_matches_residue(
-                [
-                    i
-                    for i, name in enumerate(cys_data.name)
-                    if name not in leaving_atoms
-                ],
+                [i for i, name in enumerate(cys_data.name) if name not in leaving_atoms],
                 cys_def,
             ),
         ),
@@ -381,11 +368,7 @@ def test_subset_matches_residue_succeeds_when_posterior_bond_leaving_atoms_missi
     cys_data: PdbData,
     bond_name: str,
 ):
-    subset = [
-        i
-        for i, name in enumerate(cys_data.name)
-        if name not in getattr(cys_def, f"_{bond_name}_leaving_atoms")
-    ]
+    subset = [i for i, name in enumerate(cys_data.name) if name not in getattr(cys_def, f"_{bond_name}_leaving_atoms")]
     assert len(subset) in [12, 13]
     assert unwrap(only_matched(cys_data.subset_matches_residue(subset, cys_def)))
 
@@ -686,9 +669,7 @@ def test_filter_on_polymer_linkages_rejects_unsupported_prior_bond(
     this_match = only_match(
         residue_definition=gly_def_neutral,
         index_to_atomdef={
-            i + len(gly_def_neutral.atoms): atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name != "H2"
+            i + len(gly_def_neutral.atoms): atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name != "H2"
         },
     )
     assert this_match.expects_prior_bond
@@ -703,10 +684,7 @@ def test_filter_on_polymer_linkages_rejects_unsupported_prior_bond(
     assert len(filtered_matches) == 1
     assert isinstance(filtered_matches[0], ResidueMismatch)
     assert filtered_matches[0].index_to_atomdef == this_match.index_to_atomdef
-    assert (
-        filtered_matches[0].reason
-        == "Bond to previous residue expected but not supported by neighbor"
-    )
+    assert filtered_matches[0].reason == "Bond to previous residue expected but not supported by neighbor"
 
 
 def test_filter_on_polymer_linkages_rejects_prior_bond_across_ter(
@@ -721,19 +699,13 @@ def test_filter_on_polymer_linkages_rejects_prior_bond_across_ter(
     )
     neighbour_match = only_match(
         residue_definition=gly_def_neutral,
-        index_to_atomdef={
-            i: atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name not in {"HXT", "OXT"}
-        },
+        index_to_atomdef={i: atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name not in {"HXT", "OXT"}},
     )
     assert neighbour_match.expects_posterior_bond
     this_match = only_match(
         residue_definition=gly_def_neutral,
         index_to_atomdef={
-            i + len(gly_def_neutral.atoms): atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name != "H2"
+            i + len(gly_def_neutral.atoms): atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name != "H2"
         },
     )
     assert this_match.expects_prior_bond
@@ -767,19 +739,13 @@ def test_filter_on_polymer_linkages_sets_prior_bond(
     )
     neighbour_match = only_match(
         residue_definition=gly_def_neutral,
-        index_to_atomdef={
-            i: atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name not in {"HXT", "OXT"}
-        },
+        index_to_atomdef={i: atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name not in {"HXT", "OXT"}},
     )
     assert neighbour_match.expects_posterior_bond
     this_match = only_match(
         residue_definition=gly_def_neutral,
         index_to_atomdef={
-            i + len(gly_def_neutral.atoms): atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name != "H2"
+            i + len(gly_def_neutral.atoms): atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name != "H2"
         },
     )
     assert this_match.expects_prior_bond
@@ -824,11 +790,7 @@ def test_filter_on_polymer_linkages_rejects_prior_bond_inconsistent_with_conect_
     assert not neighbour_match.expects_posterior_bond
     this_match = only_match(
         residue_definition=gly_def_neutral,
-        index_to_atomdef={
-            i + n_atoms: atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name != "H2"
-        },
+        index_to_atomdef={i + n_atoms: atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name != "H2"},
     )
     assert this_match.expects_prior_bond
     this_match.set_prior_bond(2, n_atoms)
@@ -846,10 +808,7 @@ def test_filter_on_polymer_linkages_rejects_prior_bond_inconsistent_with_conect_
 
     assert len(filtered_matches) == 1
     assert isinstance(filtered_matches[0], ResidueMismatch)
-    assert (
-        filtered_matches[0].reason
-        == "Multiple inconsistent bonds to previous residue identified"
-    )
+    assert filtered_matches[0].reason == "Multiple inconsistent bonds to previous residue identified"
 
 
 def test_filter_on_polymer_linkages_rejects_no_prior_bond_without_molecule_start(
@@ -866,19 +825,12 @@ def test_filter_on_polymer_linkages_rejects_no_prior_bond_without_molecule_start
     )
     neighbour_match = only_match(
         residue_definition=gly_def_neutral,
-        index_to_atomdef={
-            i: atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name not in {"HXT", "OXT"}
-        },
+        index_to_atomdef={i: atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name not in {"HXT", "OXT"}},
     )
     assert neighbour_match.expects_posterior_bond
     this_match = only_match(
         residue_definition=gly_def_neutral,
-        index_to_atomdef={
-            i + len(gly_def_neutral.atoms): atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-        },
+        index_to_atomdef={i + len(gly_def_neutral.atoms): atom for i, atom in enumerate(gly_def_neutral.atoms)},
     )
     assert not this_match.expects_prior_bond
 
@@ -892,10 +844,7 @@ def test_filter_on_polymer_linkages_rejects_no_prior_bond_without_molecule_start
     assert len(filtered_matches) == 1
     assert isinstance(filtered_matches[0], ResidueMismatch)
     assert filtered_matches[0].index_to_atomdef == this_match.index_to_atomdef
-    assert (
-        filtered_matches[0].reason
-        == "Bond to previous residue not expected but required by neighbor"
-    )
+    assert filtered_matches[0].reason == "Bond to previous residue not expected but required by neighbor"
 
 
 def test_filter_on_polymer_linkages_rejects_unsupported_posterior_bond(
@@ -910,19 +859,12 @@ def test_filter_on_polymer_linkages_rejects_unsupported_posterior_bond(
     )
     neighbour_match = only_match(
         residue_definition=gly_def_neutral,
-        index_to_atomdef={
-            i + len(gly_def_neutral.atoms): atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-        },
+        index_to_atomdef={i + len(gly_def_neutral.atoms): atom for i, atom in enumerate(gly_def_neutral.atoms)},
     )
     assert not neighbour_match.expects_prior_bond
     this_match = only_match(
         residue_definition=gly_def_neutral,
-        index_to_atomdef={
-            i: atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name not in {"HXT", "OXT"}
-        },
+        index_to_atomdef={i: atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name not in {"HXT", "OXT"}},
     )
     assert this_match.expects_posterior_bond
 
@@ -936,10 +878,7 @@ def test_filter_on_polymer_linkages_rejects_unsupported_posterior_bond(
     assert len(filtered_matches) == 1
     assert isinstance(filtered_matches[0], ResidueMismatch)
     assert filtered_matches[0].index_to_atomdef == this_match.index_to_atomdef
-    assert (
-        filtered_matches[0].reason
-        == "Bond to next residue expected but not supported by neighbor"
-    )
+    assert filtered_matches[0].reason == "Bond to next residue expected but not supported by neighbor"
 
 
 def test_filter_on_polymer_linkages_rejects_posterior_bond_across_ter(
@@ -955,19 +894,13 @@ def test_filter_on_polymer_linkages_rejects_posterior_bond_across_ter(
     neighbour_match = only_match(
         residue_definition=gly_def_neutral,
         index_to_atomdef={
-            i + len(gly_def_neutral.atoms): atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name != "H2"
+            i + len(gly_def_neutral.atoms): atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name != "H2"
         },
     )
     assert neighbour_match.expects_prior_bond
     this_match = only_match(
         residue_definition=gly_def_neutral,
-        index_to_atomdef={
-            i: atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name not in {"HXT", "OXT"}
-        },
+        index_to_atomdef={i: atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name not in {"HXT", "OXT"}},
     )
     assert this_match.expects_posterior_bond
 
@@ -981,10 +914,7 @@ def test_filter_on_polymer_linkages_rejects_posterior_bond_across_ter(
     assert len(filtered_matches) == 1
     assert isinstance(filtered_matches[0], ResidueMismatch)
     assert filtered_matches[0].index_to_atomdef == this_match.index_to_atomdef
-    assert (
-        filtered_matches[0].reason
-        == "Bond to next residue expected but cannot form polymer bond across TER record"
-    )
+    assert filtered_matches[0].reason == "Bond to next residue expected but cannot form polymer bond across TER record"
 
 
 def test_filter_on_polymer_linkages_sets_posterior_bond(
@@ -1001,19 +931,13 @@ def test_filter_on_polymer_linkages_sets_posterior_bond(
     neighbour_match = only_match(
         residue_definition=gly_def_neutral,
         index_to_atomdef={
-            i + len(gly_def_neutral.atoms): atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name != "H2"
+            i + len(gly_def_neutral.atoms): atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name != "H2"
         },
     )
     assert neighbour_match.expects_prior_bond
     this_match = only_match(
         residue_definition=gly_def_neutral,
-        index_to_atomdef={
-            i: atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name not in {"HXT", "OXT"}
-        },
+        index_to_atomdef={i: atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name not in {"HXT", "OXT"}},
     )
     assert this_match.expects_posterior_bond
     assert this_match.posterior_bond_idcs is None
@@ -1052,19 +976,13 @@ def test_filter_on_polymer_linkages_rejects_posterior_bond_inconsistent_with_con
 
     this_match = only_match(
         residue_definition=gly_def_neutral,
-        index_to_atomdef={
-            i: atom
-            for i, atom in enumerate(gly_def_neutral.atoms)
-            if atom.name not in {"HXT", "OXT"}
-        },
+        index_to_atomdef={i: atom for i, atom in enumerate(gly_def_neutral.atoms) if atom.name not in {"HXT", "OXT"}},
     )
     assert this_match.expects_posterior_bond
     this_match.set_posterior_bond(2, n_atoms)
     neighbour_match = only_match(
         residue_definition=gly_def_neutral,
-        index_to_atomdef={
-            i + n_atoms: atom for i, atom in enumerate(gly_def_neutral.atoms)
-        },
+        index_to_atomdef={i + n_atoms: atom for i, atom in enumerate(gly_def_neutral.atoms)},
     )
     assert not neighbour_match.expects_prior_bond
     undefined_match = NoResidueDefinitions(
@@ -1081,10 +999,7 @@ def test_filter_on_polymer_linkages_rejects_posterior_bond_inconsistent_with_con
 
     assert len(filtered_matches) == 1
     assert isinstance(filtered_matches[0], ResidueMismatch)
-    assert (
-        filtered_matches[0].reason
-        == "Multiple inconsistent bonds to next residue identified"
-    )
+    assert filtered_matches[0].reason == "Multiple inconsistent bonds to next residue identified"
 
 
 def test_filter_on_polymer_linkages_rejects_no_posterior_bond_without_molecule_start(
@@ -1124,10 +1039,7 @@ def test_filter_on_polymer_linkages_rejects_no_posterior_bond_without_molecule_s
     assert len(filtered_matches) == 1
     assert isinstance(filtered_matches[0], ResidueMismatch)
     assert filtered_matches[0].index_to_atomdef == this_match.index_to_atomdef
-    assert (
-        filtered_matches[0].reason
-        == "Bond to next residue not expected but required by neighbor"
-    )
+    assert filtered_matches[0].reason == "Bond to next residue not expected but required by neighbor"
 
 
 def test_filter_on_crosslinks_sets_crosslink_indices_with_partner_first(
@@ -1290,10 +1202,7 @@ def test_filter_on_crosslinks_rejects_expected_crosslink_without_partner_first(
     assert len(filtered_matches) == 1
     assert isinstance(filtered_matches[0], ResidueMismatch)
     assert filtered_matches[0].index_to_atomdef == this_match.index_to_atomdef
-    assert (
-        filtered_matches[0].reason
-        == "crosslink expected but no matching crosslink partner could be found"
-    )
+    assert filtered_matches[0].reason == "crosslink expected but no matching crosslink partner could be found"
 
 
 def test_filter_on_crosslinks_rejects_expected_crosslink_without_partner_second(
@@ -1348,10 +1257,7 @@ def test_filter_on_crosslinks_rejects_expected_crosslink_without_partner_second(
     assert len(filtered_matches) == 1
     assert isinstance(filtered_matches[0], ResidueMismatch)
     assert filtered_matches[0].index_to_atomdef == this_match.index_to_atomdef
-    assert (
-        filtered_matches[0].reason
-        == "crosslink expected but no matching crosslink partner could be found"
-    )
+    assert filtered_matches[0].reason == "crosslink expected but no matching crosslink partner could be found"
 
 
 def test_can_parse_cif(pdbxfn: Path):

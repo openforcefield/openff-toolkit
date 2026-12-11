@@ -7,7 +7,7 @@ from typing import ClassVar, Literal, Protocol, Self, TypeAlias
 from openff.pablo._utils import sort_tuple
 from openff.pablo.exceptions import AmbiguousMatchError, PabloError
 
-from .residue import AtomDefinition, BondDefinition, _Linkages, ResidueDefinition
+from .residue import AtomDefinition, BondDefinition, ResidueDefinition, _Linkages
 
 logger = logging.getLogger(__name__)
 
@@ -25,11 +25,7 @@ class PossibleMatchProtocol(Protocol):
     @cached_property
     def identified_atom_idcs(self) -> frozenset[int]:
         """PDB indices of atoms whose chemistry this match identifies"""
-        return frozenset(
-            i
-            for i, atom in self.index_to_atomdef.items()
-            if atom is not None and atom.symbol != ""
-        )
+        return frozenset(i for i, atom in self.index_to_atomdef.items() if atom is not None and atom.symbol != "")
 
     def __bool__(self) -> bool:
         return self.is_match
@@ -110,9 +106,7 @@ class ResidueMatch(MatchProtocol):
     is_match = True
 
     def __post_init__(self):
-        missing_core_atoms = sorted(
-            name for name in self.missing_atoms if not self.atom(name).leaving
-        )
+        missing_core_atoms = sorted(name for name in self.missing_atoms if not self.atom(name).leaving)
         if missing_core_atoms:
             raise PabloError(f"match is missing non-leaving atoms {missing_core_atoms}")
         if self.linkages not in self.residue_definition._linkage_combinations:
@@ -149,12 +143,8 @@ class ResidueMatch(MatchProtocol):
         and a single mismatch is returned with no linkages.
         """
         matched_names = {atom.name for atom in index_to_atomdef.values()}
-        missing_atoms = [
-            atom for atom in residue_definition.atoms if atom.name not in matched_names
-        ]
-        missing_core_atoms = sorted(
-            atom.name for atom in missing_atoms if not atom.leaving
-        )
+        missing_atoms = [atom for atom in residue_definition.atoms if atom.name not in matched_names]
+        missing_core_atoms = sorted(atom.name for atom in missing_atoms if not atom.leaving)
         if missing_core_atoms:
             return [
                 cls._mismatch(
@@ -185,9 +175,7 @@ class ResidueMatch(MatchProtocol):
         if len(rejected) == 0:
             return results
 
-        these_combinations = (
-            "this combination" if len(rejected) == 1 else "these combinations"
-        )
+        these_combinations = "this combination" if len(rejected) == 1 else "these combinations"
         if len(results) == 0:
             reason = (
                 f"Missing leaving atoms ({', '.join(sorted(missing_leaving_atoms))})"
@@ -311,18 +299,12 @@ class ResidueMatch(MatchProtocol):
     def missing_atoms(self) -> set[str]:
         """Atoms present in the residue definition that were not matched"""
         return {
-            atom.name
-            for atom in self.residue_definition.atoms
-            if atom.name not in self.canonical_atom_name_to_index
+            atom.name for atom in self.residue_definition.atoms if atom.name not in self.canonical_atom_name_to_index
         }
 
     @cached_property
     def missing_leaving_atoms(self) -> set[str]:
-        return {
-            atom_name
-            for atom_name in self.missing_atoms
-            if self.atom(atom_name).leaving
-        }
+        return {atom_name for atom_name in self.missing_atoms if self.atom(atom_name).leaving}
 
     @cached_property
     def canonical_atom_name_to_index(self) -> dict[str, int]:
@@ -359,10 +341,7 @@ class ResidueMatch(MatchProtocol):
                 ),
             ): bond
             for bond in self.residue_definition.bonds
-            if (
-                bond.atom1 in self.canonical_atom_name_to_index
-                and bond.atom2 in self.canonical_atom_name_to_index
-            )
+            if (bond.atom1 in self.canonical_atom_name_to_index and bond.atom2 in self.canonical_atom_name_to_index)
         }
 
         for bond_idcs, bond_definition in [
@@ -408,10 +387,7 @@ class ResidueMatch(MatchProtocol):
             and self.expects_crosslink
             and (
                 self.crosslink_idcs != other.crosslink_idcs
-                or (
-                    self.residue_definition.crosslink
-                    != other.residue_definition.crosslink
-                )
+                or (self.residue_definition.crosslink != other.residue_definition.crosslink)
             )
         ):
             logger.debug(
@@ -420,8 +396,7 @@ class ResidueMatch(MatchProtocol):
             return False
 
         if (self.expects_prior_bond or self.expects_posterior_bond) and (
-            self.residue_definition.linking_bond
-            != other.residue_definition.linking_bond
+            self.residue_definition.linking_bond != other.residue_definition.linking_bond
         ):
             logger.debug("  DISAGREES: linking bonds differ")
             return False
@@ -455,8 +430,7 @@ class ResidueMatch(MatchProtocol):
             if self_atom.symbol != other_atom.symbol:
                 raise AmbiguousMatchError(
                     [
-                        f"elements differ at index {i}:"
-                        + f" {self_atom.symbol} vs {other_atom.symbol}",
+                        f"elements differ at index {i}:" + f" {self_atom.symbol} vs {other_atom.symbol}",
                     ],
                 )
 
@@ -472,8 +446,7 @@ class ResidueMatch(MatchProtocol):
         if self_net_charge != other_net_charge:
             raise AmbiguousMatchError(
                 [
-                    "Total formal charge differs:"
-                    + f" {self_net_charge} vs {other_net_charge}",
+                    "Total formal charge differs:" + f" {self_net_charge} vs {other_net_charge}",
                 ],
             )
 
@@ -486,8 +459,7 @@ class ResidueMatch(MatchProtocol):
                 ),
             )
             for bond in self.residue_definition.bonds
-            if bond.atom1 in self.canonical_atom_name_to_index
-            and bond.atom2 in self.canonical_atom_name_to_index
+            if bond.atom1 in self.canonical_atom_name_to_index and bond.atom2 in self.canonical_atom_name_to_index
         }
         other_bonds: set[tuple[int, int]] = {
             sort_tuple(
@@ -497,19 +469,10 @@ class ResidueMatch(MatchProtocol):
                 ),
             )
             for bond in other.residue_definition.bonds
-            if bond.atom1 in other.canonical_atom_name_to_index
-            and bond.atom2 in other.canonical_atom_name_to_index
+            if bond.atom1 in other.canonical_atom_name_to_index and bond.atom2 in other.canonical_atom_name_to_index
         }
-        self_bonds_overlap = {
-            (idx_a, idx_b)
-            for idx_a, idx_b in self_bonds
-            if idx_a in overlap and idx_b in overlap
-        }
-        other_bonds_overlap = {
-            (idx_a, idx_b)
-            for idx_a, idx_b in other_bonds
-            if idx_a in overlap and idx_b in overlap
-        }
+        self_bonds_overlap = {(idx_a, idx_b) for idx_a, idx_b in self_bonds if idx_a in overlap and idx_b in overlap}
+        other_bonds_overlap = {(idx_a, idx_b) for idx_a, idx_b in other_bonds if idx_a in overlap and idx_b in overlap}
         if self_bonds_overlap != other_bonds_overlap:
             raise AmbiguousMatchError(["Bonds differ"])
 
@@ -600,14 +563,8 @@ class AdditionalDefMatch(ResidueMatch):
         """Atoms present in the residue definition that were not matched
 
         Wildcard residue atoms count as missing."""
-        identified_names = {
-            atom.name for atom in self.index_to_atomdef.values() if atom.symbol != ""
-        }
-        return {
-            atom.name
-            for atom in self.residue_definition.atoms
-            if atom.name not in identified_names
-        }
+        identified_names = {atom.name for atom in self.index_to_atomdef.values() if atom.symbol != ""}
+        return {atom.name for atom in self.residue_definition.atoms if atom.name not in identified_names}
 
     def agrees_with(self, other: MatchProtocol) -> bool:
         """``True`` if both matches would assign the same chemistry, ``False`` otherwise.
@@ -644,8 +601,8 @@ class AdditionalDefMatch(ResidueMatch):
         }
 
 
-SuccessfulMatch: TypeAlias = ResidueMatch
-PossibleResidueMatch: TypeAlias = SuccessfulMatch | MismatchProtocol
+SuccessfulMatch: TypeAlias = ResidueMatch  # noqa: UP040 -- we require runtime matching on this type
+type PossibleResidueMatch = SuccessfulMatch | MismatchProtocol
 
 
 def only_matched(
