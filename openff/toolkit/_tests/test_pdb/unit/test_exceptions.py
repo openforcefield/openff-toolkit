@@ -2,14 +2,16 @@ import io
 from collections.abc import Iterable, Sequence
 
 import pytest
-from openff.pablo import topology_from_pdb
-from openff.pablo._exceptions import create_pdb_residue_match_error
-from openff.pablo._matching import ResidueConectMismatch, ResidueMismatch
-from openff.pablo._pdb_data import PdbData
-from openff.pablo._tests.utils import get_test_data_path
-from openff.pablo.ccd._ccdcache import CcdCache
-from openff.pablo.exceptions import PdbResidueMatchError
-from openff.pablo.residue import ResidueDefinition, _Linkages
+
+from openff.toolkit.topology.pdb import topology_from_pdb
+from openff.toolkit.topology.pdb._exceptions import create_pdb_residue_match_error
+from openff.toolkit.topology.pdb._matching import ResidueConectMismatch, ResidueMismatch
+from openff.toolkit.topology.pdb._pdb_data import PdbData
+from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
+from openff.toolkit.topology.pdb.exceptions import PdbResidueMatchError
+from openff.toolkit.topology.pdb.residue import ResidueDefinition, _Linkages
+
+from ..utils import get_test_data_path
 
 
 def test_auto_download_off_raises_clear_error_5eil(tmp_ccd_cache: CcdCache):

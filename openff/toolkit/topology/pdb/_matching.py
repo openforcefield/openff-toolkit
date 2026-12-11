@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from functools import cached_property, reduce
 from typing import ClassVar, Literal, Protocol, Self, TypeAlias
 
-from openff.pablo._utils import sort_tuple
-from openff.pablo.exceptions import AmbiguousMatchError, PabloError
+from openff.toolkit.topology.pdb._utils import sort_tuple
+from openff.toolkit.topology.pdb.exceptions import AmbiguousMatchError, PabloError
 
 from .residue import AtomDefinition, BondDefinition, ResidueDefinition, _Linkages
 

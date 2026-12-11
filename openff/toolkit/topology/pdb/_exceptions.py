@@ -2,7 +2,7 @@
 Exceptions for the PDB loader.
 
 This is a private module for internal use. It re-exports the exceptions in
-:py:module:`openff.pablo.exceptions`, and also provides creation functions for
+:py:module:`openff.toolkit.topology.pdb.exceptions`, and also provides creation functions for
 exceptions that can be consumed publically but are produced privately.
 """
 
@@ -21,7 +21,7 @@ import itertools
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING
 
-from openff.pablo._matching import (
+from openff.toolkit.topology.pdb._matching import (
     MatchProtocol,
     MismatchProtocol,
     NoResidueDefinitions,
@@ -29,19 +29,19 @@ from openff.pablo._matching import (
     ResidueMismatch,
     SuccessfulMatch,
 )
-from openff.pablo._utils import flatten, unwrap
-from openff.pablo.ccd._ccdcache import CcdCache
-from openff.pablo.exceptions import (
+from openff.toolkit.topology.pdb._utils import flatten, unwrap
+from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
+from openff.toolkit.topology.pdb.exceptions import (
     MissingAtomError,
     PabloError,
     PdbResidueMatchError,
     ResidueValidationError,
     UnknownOrAmbiguousSerialInConectError,
 )
-from openff.pablo.residue import ResidueDefinition, _Linkages
+from openff.toolkit.topology.pdb.residue import ResidueDefinition, _Linkages
 
 if TYPE_CHECKING:
-    from openff.pablo._pdb_data import PdbData
+    from openff.toolkit.topology.pdb._pdb_data import PdbData
 
 
 def _format_linenos(data: "PdbData", res_atom_idcs: Sequence[int]) -> str:

@@ -2,8 +2,9 @@ import math
 from collections.abc import Iterable
 
 import gemmi
-from openff.pablo._utils import flatten
-from openff.pablo.exceptions import PabloError
+
+from openff.toolkit.topology.pdb._utils import flatten
+from openff.toolkit.topology.pdb.exceptions import PabloError
 
 
 def cif_float(s: str) -> float:

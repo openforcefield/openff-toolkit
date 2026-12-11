@@ -3,8 +3,9 @@ from pprint import pformat
 from typing import Literal
 
 import rustworkx as rx
-from openff.pablo._utils import unwrap
-from openff.pablo.exceptions import PabloError
+
+from openff.toolkit.topology.pdb._utils import unwrap
+from openff.toolkit.topology.pdb.exceptions import PabloError
 
 __all__ = ["Graph"]
 

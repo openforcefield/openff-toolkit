@@ -1,10 +1,11 @@
 import pytest
-from openff.pablo._tests.utils import get_test_data_path
-from openff.pablo._utils import unwrap
-from openff.pablo.ccd._ccdcache import CcdCache
-from openff.pablo.chem import DISULFIDE_BOND, PEPTIDE_BOND
-from openff.pablo.exceptions import PabloError, ResidueValidationError
-from openff.pablo.residue import (
+
+from openff.toolkit import Molecule
+from openff.toolkit.topology.pdb._utils import unwrap
+from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
+from openff.toolkit.topology.pdb.chem import DISULFIDE_BOND, PEPTIDE_BOND
+from openff.toolkit.topology.pdb.exceptions import PabloError, ResidueValidationError
+from openff.toolkit.topology.pdb.residue import (
     AtomDefinition,
     BondDefinition,
     ResidueDefinition,
@@ -12,7 +13,7 @@ from openff.pablo.residue import (
     _skip_residue_definition_validation,
 )
 
-from openff.toolkit import Molecule
+from ..utils import get_test_data_path
 
 
 class TestBondDefinition:

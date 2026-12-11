@@ -2,7 +2,7 @@
 Chemical information for re-use across residue databases.
 """
 
-from openff.pablo.residue import BondDefinition
+from openff.toolkit.topology.pdb.residue import BondDefinition
 
 __all__ = [
     "DISULFIDE_BOND",

@@ -2,14 +2,15 @@ from collections import defaultdict
 from pathlib import Path
 
 import pytest
-from openff.pablo import STD_CCD_CACHE
-from openff.pablo._pdb_data import PdbData, ResidueMatch
-from openff.pablo._tests.utils import get_test_data_path, only_match
-from openff.pablo.ccd import CcdCache
-from openff.pablo.chem import DISULFIDE_BOND, PEPTIDE_BOND
-from openff.pablo.residue import AtomDefinition, BondDefinition, ResidueDefinition
 
 from openff.toolkit import Molecule, Topology
+from openff.toolkit.topology.pdb import STD_CCD_CACHE
+from openff.toolkit.topology.pdb._pdb_data import PdbData, ResidueMatch
+from openff.toolkit.topology.pdb.ccd import CcdCache
+from openff.toolkit.topology.pdb.chem import DISULFIDE_BOND, PEPTIDE_BOND
+from openff.toolkit.topology.pdb.residue import AtomDefinition, BondDefinition, ResidueDefinition
+
+from .utils import get_test_data_path, only_match
 
 
 @pytest.fixture(
@@ -37,7 +38,7 @@ def pdbxfn(request: pytest.FixtureRequest) -> Path:
 
 @pytest.fixture
 def tmp_ccd_cache(tmp_path: Path) -> CcdCache:
-    from openff.pablo._std_ccd_cache import _construct_std_ccd_cache
+    from openff.toolkit.topology.pdb._std_ccd_cache import _construct_std_ccd_cache
 
     return _construct_std_ccd_cache(cache_path=tmp_path)
 

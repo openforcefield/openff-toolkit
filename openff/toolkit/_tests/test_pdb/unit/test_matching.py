@@ -1,13 +1,14 @@
 from collections.abc import Iterable
 
 import pytest
-from openff.pablo._matching import AdditionalDefMatch, ResidueMismatch
-from openff.pablo._pdb_data import ResidueMatch
-from openff.pablo._tests.utils import only_match
-from openff.pablo._utils import unwrap
-from openff.pablo.residue import AtomDefinition, ResidueDefinition
 
 from openff.toolkit import Molecule
+from openff.toolkit.topology.pdb._matching import AdditionalDefMatch, ResidueMismatch
+from openff.toolkit.topology.pdb._pdb_data import ResidueMatch
+from openff.toolkit.topology.pdb._utils import unwrap
+from openff.toolkit.topology.pdb.residue import AtomDefinition, ResidueDefinition
+
+from ..utils import only_match
 
 
 class TestResidueMatch:

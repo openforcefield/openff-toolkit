@@ -14,9 +14,12 @@ from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Self, TextIO
 
-from openff.pablo._graph import Graph
-from openff.pablo._rdkit import PERIODIC_TABLE, RdSmarts
-from openff.pablo._utils import (
+from openff.units import elements, unit
+
+from openff.toolkit.topology import Molecule
+from openff.toolkit.topology.pdb._graph import Graph
+from openff.toolkit.topology.pdb._rdkit import PERIODIC_TABLE, RdSmarts
+from openff.toolkit.topology.pdb._utils import (
     __UNSET__,
     draw_molecule,
     flatten,
@@ -24,10 +27,7 @@ from openff.pablo._utils import (
     sort_tuple,
     unwrap,
 )
-from openff.pablo.exceptions import PabloError, ResidueValidationError
-from openff.units import elements, unit
-
-from openff.toolkit.topology import Molecule
+from openff.toolkit.topology.pdb.exceptions import PabloError, ResidueValidationError
 from openff.toolkit.utils import RDKitToolkitWrapper
 
 if TYPE_CHECKING:
@@ -78,7 +78,8 @@ class AtomDefinition:
 
     See also
     --------
-    openff.pablo.ResidueDefinition.linking_bond, openff.pablo.ResidueDefinition.crosslink
+    openff.toolkit.topology.pdb.ResidueDefinition.linking_bond,
+    openff.toolkit.topology.pdb.ResidueDefinition.crosslink
     """
     charge: int
     """The formal charge of this atom"""
@@ -490,10 +491,10 @@ class ResidueDefinition:
         description
             An optional string describing the residue. Taken from ``molecule``
             ``"description"`` property if ``None``. See
-            :py:data:`openff.pablo.ResidueDefinition.description`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.description`
         virtual_sites
             Virtual sites expected by the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.virtual_sites`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.virtual_sites`
         """
         molecule_crosslink = molecule.properties.get("crosslink")
         if isinstance(molecule_crosslink, BondDefinition):
@@ -601,22 +602,22 @@ class ResidueDefinition:
             The 3-letter code used to identify the residue in a PDB file. If
             ``None``, takes name from atom's ``"residue_name"`` metadata entry,
             or raises ``ValueError`` if they do not all agree. See also
-            :py:data:`openff.pablo.ResidueDefinition.residue_name`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.residue_name`
         linking_bond
             Residue linking bond. May be taken from ``molecule``
             ``"linking_bond"`` property if ``None``. See
-            :py:data:`openff.pablo.ResidueDefinition.linking_bond`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.linking_bond`
         crosslink
             Residue crosslink. May be taken from ``molecule`` ``"crosslink"``
             property if ``None``. See
-            :py:data:`openff.pablo.ResidueDefinition.crosslink`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.crosslink`
         virtual_sites
             Virtual sites expected by the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.virtual_sites`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.virtual_sites`
         description
             An optional string describing the residue. Taken from ``molecule``
             ``"description"`` property if ``None``. See
-            :py:data:`openff.pablo.ResidueDefinition.description`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.description`
         """
         if residue_name is None:
             atom_residue_names = {atom.metadata.get("residue_name", None) for atom in molecule.atoms}
@@ -700,25 +701,25 @@ class ResidueDefinition:
         ----------
         residue_name
             The 3-letter code used to identify the residue in a PDB file. See
-            :py:data:`openff.pablo.ResidueDefinition.residue_name`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.residue_name`
         molecule
             The ``Molecule`` object. Canonical names are taken from the atom
             names in this object. Synonyms are never set.
         leaving_atom_indices
             Indices of atoms within the ``molecule`` argument that should be
             marked as leaving atoms. See
-            :py:data:`openff.pablo.residue.AtomDefinition.leaving`
+            :py:data:`openff.toolkit.topology.pdb.residue.AtomDefinition.leaving`
         linking_bond
             The bond linking this residue to its neighbours in a polymer. See
-            :py:data:`openff.pablo.ResidueDefinition.linking_bond`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.linking_bond`
         crosslink
-            See :py:data:`openff.pablo.ResidueDefinition.crosslink`
+            See :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.crosslink`
         description
             An optional string describing the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.description`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.description`
         virtual_sites
             Virtual sites expected by the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.virtual_sites`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.virtual_sites`
         """
         molecule = deepcopy(molecule)
         for i in leaving_atom_indices:
@@ -774,10 +775,10 @@ class ResidueDefinition:
             leaving atoms.
         description
             An optional string describing the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.description`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.description`
         virtual_sites
             Virtual sites expected by the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.virtual_sites`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.virtual_sites`
         """
         molecule = Molecule.from_smiles(
             smiles,
@@ -815,10 +816,10 @@ class ResidueDefinition:
             must not be.
         virtual_sites
             Virtual sites expected by the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.virtual_sites`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.virtual_sites`
         description
             An optional string describing the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.description`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.description`
         """
         molecule = Molecule.from_smiles(
             smiles,
@@ -860,10 +861,10 @@ class ResidueDefinition:
             All leaving atoms must not be.
         virtual_sites
             Virtual sites expected by the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.virtual_sites`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.virtual_sites`
         description
             An optional string describing the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.description`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.description`
         """
         molecule = Molecule.from_smiles(
             smiles,
@@ -905,7 +906,7 @@ class ResidueDefinition:
         ----------
         residue_name
             The 3-letter code used to identify the residue in a PDB file. See
-            :py:data:`openff.pablo.ResidueDefinition.residue_name`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.residue_name`
         mapped_smiles
             The SMILES string. All atoms must be explicitly included with
             contiguous mapping numbers starting at 1.
@@ -919,15 +920,15 @@ class ResidueDefinition:
             leaving atoms.
         linking_bond
             The bond linking this residue to its neighbours in a polymer. See
-            :py:data:`openff.pablo.ResidueDefinition.linking_bond`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.linking_bond`
         crosslink
-            See :py:data:`openff.pablo.ResidueDefinition.crosslink`
+            See :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.crosslink`
         description
             An optional string describing the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.description`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.description`
         virtual_sites
             Virtual sites expected by the residue. See
-            :py:data:`openff.pablo.ResidueDefinition.virtual_sites`
+            :py:data:`openff.toolkit.topology.pdb.ResidueDefinition.virtual_sites`
         """
         molecule = Molecule.from_mapped_smiles(
             mapped_smiles,

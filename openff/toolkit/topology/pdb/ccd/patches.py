@@ -2,8 +2,8 @@
 Patches to add essential features to the CCD.
 """
 
-from openff.pablo.chem import DISULFIDE_BOND, PHOSPHODIESTER_BOND
-from openff.pablo.exceptions import PabloError
+from openff.toolkit.topology.pdb.chem import DISULFIDE_BOND, PHOSPHODIESTER_BOND
+from openff.toolkit.topology.pdb.exceptions import PabloError
 
 from .._utils import unwrap
 from ..residue import (

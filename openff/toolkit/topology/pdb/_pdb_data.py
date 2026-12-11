@@ -11,8 +11,8 @@ from os import PathLike
 from pathlib import Path
 from typing import IO, Any, Literal, Protocol, Self
 
-from openff.pablo._additional_definitions import apply_additional_definitions
-from openff.pablo._cif import (
+from openff.toolkit.topology.pdb._additional_definitions import apply_additional_definitions
+from openff.toolkit.topology.pdb._cif import (
     cif_floats,
     cif_ints,
     cif_opt_floats,
@@ -20,13 +20,13 @@ from openff.pablo._cif import (
     cif_strs,
     parse_cif,
 )
-from openff.pablo._exceptions import (
+from openff.toolkit.topology.pdb._exceptions import (
     PabloError,
     UnknownOrAmbiguousSerialInConectError,
     create_pdb_residue_match_error,
 )
-from openff.pablo._graph import Graph
-from openff.pablo._matching import (
+from openff.toolkit.topology.pdb._graph import Graph
+from openff.toolkit.topology.pdb._matching import (
     MismatchProtocol,
     NoResidueDefinitions,
     PossibleResidueMatch,
@@ -36,8 +36,8 @@ from openff.pablo._matching import (
     SuccessfulMatch,
     only_matched,
 )
-from openff.pablo._rdkit import EditableRdMol, RdAtom, RdMol
-from openff.pablo._utils import (
+from openff.toolkit.topology.pdb._rdkit import EditableRdMol, RdAtom, RdMol
+from openff.toolkit.topology.pdb._utils import (
     __UNSET__,
     charge_int_or_none,
     dec_hex,
@@ -47,7 +47,7 @@ from openff.pablo._utils import (
     unwrap,
     unwrap_or_none,
 )
-from openff.pablo.residue import AtomDefinition, BondDefinition, ResidueDefinition
+from openff.toolkit.topology.pdb.residue import AtomDefinition, BondDefinition, ResidueDefinition
 
 __all__ = [
     "PdbData",
@@ -1116,7 +1116,7 @@ class PdbData:
                     ):
                         logger.debug(
                             f"        REJECTED {variant.linkages}: Interresidue CONECT records "
-                            + "not compatible with missing leaving atoms"
+                            + "not compatible with missing leaving atoms",
                         )
                         continue
 
@@ -1399,7 +1399,7 @@ class PdbData:
         if len(list(only_matched(this_matches))) != 0:
             logger.info(
                 f"Assigning crosslinks for {self.res_name[this_matches[0].prototype_index]} "
-                + f"{this_matches[0].res_atom_idcs}"
+                + f"{this_matches[0].res_atom_idcs}",
             )
         else:
             yield from this_matches
@@ -1505,7 +1505,7 @@ class PdbData:
             logger.info(
                 "Matching additional_substructures to "
                 + f"{self.res_name[this_matches[0].prototype_index]} "
-                + f"{this_matches[0].res_atom_idcs}"
+                + f"{this_matches[0].res_atom_idcs}",
             )
             res_atom_idcs = this_matches[0].res_atom_idcs
             for residue_definition in additional_definitions:
@@ -1823,7 +1823,7 @@ class PdbData:
             logger.info(
                 "  Checking errors for "
                 + f"{self.res_name[possible_residue_matches[0].prototype_index]} "
-                + f"{possible_residue_matches[0].res_atom_idcs}"
+                + f"{possible_residue_matches[0].res_atom_idcs}",
             )
 
             matches: list[SuccessfulMatch] = []
@@ -1891,11 +1891,11 @@ class PdbData:
             matched_bonds = {sort_tuple((i, j)) for match in all_matches for i, j in match.bond_indices()}
             logging.debug(
                 "expected bonds between lines: "
-                + f"{[(self.line_no[i], self.line_no[j]) for i, j in sorted(expected_bonds)]}"
+                + f"{[(self.line_no[i], self.line_no[j]) for i, j in sorted(expected_bonds)]}",
             )
             logging.debug(
                 "found bonds between lines: "
-                + f"{[(self.line_no[i], self.line_no[j]) for i, j in sorted(matched_bonds)]}"
+                + f"{[(self.line_no[i], self.line_no[j]) for i, j in sorted(matched_bonds)]}",
             )
             unmatched_bonds: set[tuple[int, int]] = expected_bonds - matched_bonds
 

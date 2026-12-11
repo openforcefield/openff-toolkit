@@ -1,11 +1,12 @@
 from io import StringIO
 
 import pytest
-from openff.pablo._pdb import (
+
+from openff.toolkit.topology.pdb._pdb import (
     topology_from_pdb,
 )
-from openff.pablo.ccd._ccdcache import CcdCache
-from openff.pablo.residue import ResidueDefinition
+from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
+from openff.toolkit.topology.pdb.residue import ResidueDefinition
 
 
 def test_load_file_object(cys_pdblines: list[str], tmp_ccd_cache: CcdCache):

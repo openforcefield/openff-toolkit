@@ -2,17 +2,18 @@ from collections import defaultdict
 from collections.abc import Mapping, Sequence
 
 import pytest
-from openff.pablo import STD_CCD_CACHE
-from openff.pablo._pdb import topology_from_pdb
-from openff.pablo._tests.utils import get_test_data_path
-from openff.pablo._utils import sort_tuple, unwrap
-from openff.pablo.ccd._ccdcache import CcdCache
-from openff.pablo.chem import PEPTIDE_BOND
-from openff.pablo.exceptions import PdbResidueMatchError
-from openff.pablo.residue import BondDefinition, ResidueDefinition
 
 from openff.toolkit import Molecule, Topology, unit
 from openff.toolkit.topology import Atom
+from openff.toolkit.topology.pdb import STD_CCD_CACHE
+from openff.toolkit.topology.pdb._pdb import topology_from_pdb
+from openff.toolkit.topology.pdb._utils import sort_tuple, unwrap
+from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
+from openff.toolkit.topology.pdb.chem import PEPTIDE_BOND
+from openff.toolkit.topology.pdb.exceptions import PdbResidueMatchError
+from openff.toolkit.topology.pdb.residue import BondDefinition, ResidueDefinition
+
+from .utils import get_test_data_path
 
 
 @pytest.mark.slow
@@ -926,7 +927,7 @@ def test_5ap1_fails_with_broken_resdefs(
 
 
 def test_microviridin_crosslinks(tmp_ccd_cache: CcdCache):
-    from openff.pablo import topology_from_pdb
+    from openff.toolkit.topology.pdb import topology_from_pdb
 
     custom_residue_database = tmp_ccd_cache.with_(
         {

@@ -1,9 +1,10 @@
 from tempfile import TemporaryDirectory
 
 import pytest
-from openff.pablo._utils import unwrap
-from openff.pablo.ccd._ccdcache import CcdCache
-from openff.pablo.residue import ResidueDefinition
+
+from openff.toolkit.topology.pdb._utils import unwrap
+from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
+from openff.toolkit.topology.pdb.residue import ResidueDefinition
 
 
 @pytest.mark.parametrize(

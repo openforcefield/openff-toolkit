@@ -1,17 +1,19 @@
 from pathlib import Path
 
 import pytest
-from openff.pablo._matching import (
+
+from openff.toolkit.topology.pdb._matching import (
     NoResidueDefinitions,
     ResidueMismatch,
     only_matched,
 )
-from openff.pablo._pdb_data import PdbData, ResidueMatch
-from openff.pablo._tests.utils import only_match
-from openff.pablo._utils import default_dict, unwrap
-from openff.pablo.ccd._ccdcache import CcdCache
-from openff.pablo.exceptions import UnknownOrAmbiguousSerialInConectError
-from openff.pablo.residue import AtomDefinition, BondDefinition, ResidueDefinition
+from openff.toolkit.topology.pdb._pdb_data import PdbData, ResidueMatch
+from openff.toolkit.topology.pdb._utils import default_dict, unwrap
+from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
+from openff.toolkit.topology.pdb.exceptions import UnknownOrAmbiguousSerialInConectError
+from openff.toolkit.topology.pdb.residue import AtomDefinition, BondDefinition, ResidueDefinition
+
+from ..utils import only_match
 
 
 def test_can_load_pdb_file_from_file_name(pdbfn: Path):
@@ -588,8 +590,9 @@ def test_filter_on_polymer_linkages_yields_all_matches_simple(
 
 
 def test_filter_on_polymer_linkages_yields_all_matches(tmp_ccd_cache: CcdCache):
-    from openff.pablo._tests.utils import get_test_data_path
-    from openff.pablo.chem import PEPTIDE_BOND
+    from openff.toolkit.topology.pdb.chem import PEPTIDE_BOND
+
+    from ..utils import get_test_data_path
 
     # Loading this PDB file with this augmented CCD cache will test all kinds
     # of residue-residue interface; see prepared_pdbs/polyglycines.py

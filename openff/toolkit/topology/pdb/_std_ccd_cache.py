@@ -1,8 +1,8 @@
 from pathlib import Path
 
-import xdg.BaseDirectory as xdg_base_dir
-from openff.pablo.chem import PEPTIDE_BOND
-from openff.pablo.residue import ResidueDefinition
+from openff.toolkit.topology.pdb._utils import user_cache_dir
+from openff.toolkit.topology.pdb.chem import PEPTIDE_BOND
+from openff.toolkit.topology.pdb.residue import ResidueDefinition
 
 from .ccd._ccdcache import CcdCache
 from .ccd.patches import (
@@ -28,7 +28,7 @@ __all__ = [
 # directory for testing
 def _construct_std_ccd_cache(
     cache_path: Path = Path(
-        xdg_base_dir.save_cache_path("openff-pablo"),
+        user_cache_dir(),
         "ccd_cache",
     ),
 ) -> CcdCache:

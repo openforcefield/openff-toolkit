@@ -7,9 +7,10 @@ from typing import TYPE_CHECKING, Literal, Self, no_type_check, overload
 from urllib.error import URLError
 from urllib.request import HTTPError, urlopen
 
-from openff.pablo._utils import flatten
-from openff.pablo.exceptions import PabloError
 from openmm.app.internal.pdbx.reader.PdbxReader import PdbxReader
+
+from openff.toolkit.topology.pdb._utils import flatten
+from openff.toolkit.topology.pdb.exceptions import PabloError
 
 from ..chem import PEPTIDE_BOND, PHOSPHODIESTER_BOND
 from ..residue import (
@@ -467,7 +468,7 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
         a 4-letter residue code as they are supported by Pablo's PDB reader and
         do not clash with the CCD's definitions.
 
-        >>> from openff.pablo import STD_CCD_CACHE, ResidueDefinition
+        >>> from openff.toolkit.topology.pdb import STD_CCD_CACHE, ResidueDefinition
         >>> my_ccd_cache = STD_CCD_CACHE.with_([
         ...     ResidueDefinition.from_smiles(
         ...         "[H:1][O:2][O:3][H:4]",
@@ -479,7 +480,7 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
         Add protonation variants of a residue by specifying acidic and basic
         atoms.
 
-        >>> from openff.pablo import STD_CCD_CACHE, ResidueDefinition
+        >>> from openff.toolkit.topology.pdb import STD_CCD_CACHE, ResidueDefinition
         >>>
         >>> # Get the GABA (γ-amino butanoic acid) residue definition from CCD
         >>> gaba_resdef = STD_CCD_CACHE["ABU"][0]

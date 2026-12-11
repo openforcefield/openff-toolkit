@@ -2,9 +2,9 @@ import importlib.resources
 from functools import lru_cache
 from pathlib import Path
 
-from openff.pablo._matching import ResidueMatch
-from openff.pablo._utils import unwrap
-from openff.pablo.residue import AtomDefinition, ResidueDefinition
+from openff.toolkit.topology.pdb._matching import ResidueMatch
+from openff.toolkit.topology.pdb._utils import unwrap
+from openff.toolkit.topology.pdb.residue import AtomDefinition, ResidueDefinition
 
 
 @lru_cache
@@ -15,7 +15,7 @@ def get_test_data_path(path: Path | str) -> Path:
     with importlib.resources.as_file(importlib.resources.files(__package__)) as root:
         pass
     assert root.is_dir()
-    return root / "data" / path
+    return root / "../../data/pdb_tests" / path
 
 
 def only_match(

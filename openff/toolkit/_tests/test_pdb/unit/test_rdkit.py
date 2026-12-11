@@ -1,5 +1,6 @@
 import pytest
-from openff.pablo._rdkit import RdMol
+
+from openff.toolkit.topology.pdb._rdkit import RdMol
 
 
 def test_split_simple_molecule_fragments():

@@ -1,14 +1,15 @@
 from collections.abc import Collection, Mapping
 
 import pytest
-from openff.pablo._pdb import topology_from_pdb
-from openff.pablo._tests.utils import get_test_data_path
-from openff.pablo._utils import sort_tuple
-from openff.pablo.ccd._ccdcache import CcdCache
-from openff.pablo.residue import ResidueDefinition
 
 from openff.toolkit import Molecule, Topology
+from openff.toolkit.topology.pdb._pdb import topology_from_pdb
+from openff.toolkit.topology.pdb._utils import sort_tuple
+from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
+from openff.toolkit.topology.pdb.residue import ResidueDefinition
 from openff.toolkit.utils.exceptions import UnassignedChemistryInPDBError
+
+from .utils import get_test_data_path
 
 FAST_PDBS: list[tuple[str, list[Molecule], list[ResidueDefinition]]] = [
     (

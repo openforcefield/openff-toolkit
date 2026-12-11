@@ -11,7 +11,6 @@ from typing import (
 
 import numpy
 from numpy.typing import ArrayLike
-from openff.pablo.exceptions import PabloError
 from openff.units import unit
 from pint import Quantity
 from rdkit.Chem import (
@@ -37,6 +36,7 @@ from rdkit.Chem import (
 )
 
 from openff.toolkit import Molecule
+from openff.toolkit.topology.pdb.exceptions import PabloError
 from openff.toolkit.utils.exceptions import UndefinedStereochemistryError
 
 ORDER_TO_BOND_TYPE: dict[int, BondType] = {

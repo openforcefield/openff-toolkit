@@ -1,5 +1,5 @@
-from openff.pablo.ccd.patches import disambiguate_alt_ids
-from openff.pablo.residue import (
+from openff.toolkit.topology.pdb.ccd.patches import disambiguate_alt_ids
+from openff.toolkit.topology.pdb.residue import (
     AtomDefinition,
     BondDefinition,
     ResidueDefinition,

@@ -39,3 +39,5 @@ dependencies:
   - pdbfixer
   - gromacs >=2023.3
   - pyedr
+  - gemmi >=0.6.5
+  - rustworkx >=0.13.2

@@ -1,12 +1,12 @@
-from openff.pablo._additional_definitions import _get_pdb_graph
-from openff.pablo._matching import SuccessfulMatch, unwrap_successful
-from openff.pablo._pdb_data import PdbData, ResidueMatch
-from openff.pablo._tests.utils import get_test_data_path, only_match
-from openff.pablo.ccd._ccdcache import CcdCache
-from openff.pablo.chem import PEPTIDE_BOND
-from openff.pablo.residue import AtomDefinition, BondDefinition, ResidueDefinition
-
 from openff.toolkit import Molecule
+from openff.toolkit.topology.pdb._additional_definitions import _get_pdb_graph
+from openff.toolkit.topology.pdb._matching import SuccessfulMatch, unwrap_successful
+from openff.toolkit.topology.pdb._pdb_data import PdbData, ResidueMatch
+from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
+from openff.toolkit.topology.pdb.chem import PEPTIDE_BOND
+from openff.toolkit.topology.pdb.residue import AtomDefinition, BondDefinition, ResidueDefinition
+
+from ..utils import get_test_data_path, only_match
 
 
 def test_get_pdb_graph_creates_complete_single_residue_graph(

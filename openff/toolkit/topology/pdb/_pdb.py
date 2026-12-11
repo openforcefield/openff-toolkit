@@ -7,19 +7,19 @@ from pathlib import Path
 from typing import IO, Literal
 
 import numpy as np
-from openff.pablo._matching import SuccessfulMatch
-from openff.pablo._pdb_data import PdbData
-from openff.pablo._std_ccd_cache import STD_CCD_CACHE
-from openff.pablo._utils import (
+from openff.units import unit
+
+from openff.toolkit import Molecule, Topology
+from openff.toolkit.topology.pdb._matching import SuccessfulMatch
+from openff.toolkit.topology.pdb._pdb_data import PdbData
+from openff.toolkit.topology.pdb._std_ccd_cache import STD_CCD_CACHE
+from openff.toolkit.topology.pdb._utils import (
     coerce_or_leave,
     cryst_to_box_vectors,
     sort_tuple,
 )
-from openff.pablo.exceptions import PabloError
-from openff.pablo.residue import ResidueDefinition
-from openff.units import unit
-
-from openff.toolkit import Molecule, Topology
+from openff.toolkit.topology.pdb.exceptions import PabloError
+from openff.toolkit.topology.pdb.residue import ResidueDefinition
 
 __all__ = [
     "topology_from_pdb",
@@ -50,9 +50,10 @@ def topology_from_pdb(
     To load a PDB file with molecules including any residue not found in the
     CCD, or with residues that differ from that specified under a particular
     residue name, provide your own ``residue_library``. Any mapping from a
-    residue name to a list of :py:data:`ResidueDefinition <openff.pablo.ResidueDefinition>`
-    objects may be used, but the :py:mod:`ccd <openff.pablo.ccd>` module
-    provides tools for augmenting the CCD.
+    residue name to a list of
+    :py:data:`ResidueDefinition <openff.toolkit.topology.pdb.ResidueDefinition>`
+    objects may be used, but the :py:mod:`ccd <openff.toolkit.topology.pdb.ccd>`
+    module provides tools for augmenting the CCD.
 
     Alternatively, to load a single-residue molecule that is not present in the
     CCD, name that molecule ``"UNL"`` (or any name not present in the

@@ -5,8 +5,8 @@ from collections import defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from typing import TYPE_CHECKING
 
-from openff.pablo._graph import Graph
-from openff.pablo._utils import flatten, sort_tuple
+from openff.toolkit.topology.pdb._graph import Graph
+from openff.toolkit.topology.pdb._utils import flatten, sort_tuple
 
 from ._matching import (
     AdditionalDefMatch,
@@ -15,7 +15,7 @@ from ._matching import (
 from .residue import AtomDefinition, BondDefinition, ResidueDefinition, _Linkages
 
 if TYPE_CHECKING:
-    from openff.pablo._pdb_data import PdbData
+    from openff.toolkit.topology.pdb._pdb_data import PdbData
 
 logger = logging.getLogger(__name__)
 

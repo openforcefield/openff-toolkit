@@ -28,6 +28,7 @@ dependencies:
   - pytest-rerunfailures
   - pytest-timeout
   - pytest-mock
+  - pytest-socket
   - pyyaml
   - toml
   - bson
@@ -44,5 +45,7 @@ dependencies:
   - types-networkx
   - types-xmltodict
   - types-cachetools
+  - gemmi >=0.6.5
+  - rustworkx >=0.13.2
   - pip:
     - mongo-types

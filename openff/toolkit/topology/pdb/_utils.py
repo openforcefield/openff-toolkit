@@ -1,6 +1,9 @@
 import logging
+import os
+import sys
 from collections import defaultdict
 from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
+from pathlib import Path
 from typing import (
     Any,
     Literal,
@@ -13,7 +16,6 @@ import rdkit
 import rdkit.Chem
 import rdkit.Chem.Draw
 import rdkit.Chem.rdDepictor
-from openff.pablo.exceptions import PabloError
 from openff.units import unit
 from pint import Quantity
 from rdkit.Chem.rdChemReactions import ReactionFromSmarts
@@ -22,6 +24,7 @@ from openff.toolkit import Molecule
 from openff.toolkit.topology import Atom
 from openff.toolkit.topology._mm_molecule import _SimpleMolecule
 from openff.toolkit.topology.molecule import MoleculeLike
+from openff.toolkit.topology.pdb.exceptions import PabloError
 from openff.toolkit.utils import UndefinedStereochemistryError
 from openff.toolkit.utils.exceptions import InvalidAtomMetadataError
 
@@ -185,6 +188,17 @@ def with_neighbours[T, U](
 
     succ = default
     yield (pred, this, succ)
+
+
+def user_cache_dir() -> Path:
+    """Platform-specific cache directory for the current user."""
+    if xdg_cache_home := os.environ.get("XDG_CACHE_HOME"):
+        base = Path(xdg_cache_home)
+    elif sys.platform == "darwin":
+        base = Path.home() / "Library" / "Caches"
+    else:
+        base = Path.home() / ".cache"
+    return base / "openff-toolkit"
 
 
 def float_or_unknown(s: str) -> float | None:
@@ -436,7 +450,9 @@ def draw_molecule(
         idx_map = {
             old: new
             for new, old in enumerate(
-                a.GetIdx() for a in rdmol.GetAtoms() if a.GetAtomicNum() != 1 and a.GetMass() != 1
+                a.GetIdx()
+                for a in rdmol.GetAtoms()  # pyright: ignore[reportCallIssue] - rdkit-stubs is incorrect
+                if a.GetAtomicNum() != 1 and a.GetMass() != 1
             )
         }
         rdmol = rdkit.Chem.RemoveHs(rdmol, updateExplicitCount=True)
@@ -551,7 +567,7 @@ def react(
     reactant_rdmols = [reactant.to_rdkit() for reactant in reactants]
     for reactant_rdmol, reactant_offmol in zip(reactant_rdmols, reactants):
         for reactant_rdatom, reactant_offatom in zip(
-            reactant_rdmol.GetAtoms(),
+            reactant_rdmol.GetAtoms(),  # pyright: ignore[reportCallIssue] - rdkit-stubs is incorrect
             reactant_offmol.atoms,
         ):
             for key, value in reactant_offatom.metadata.items():

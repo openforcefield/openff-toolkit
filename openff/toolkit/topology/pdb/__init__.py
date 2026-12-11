@@ -20,8 +20,6 @@ __all__ = [
     "topology_from_pdb",
 ]
 
-__version__ = version("openff.pablo")
-
 # This reassignment lets us workaround an Autodoc limitation:
 # https://github.com/sphinx-doc/sphinx/issues/6495
 STD_CCD_CACHE: CcdCache = _STD_CCD_CACHE
@@ -65,8 +63,8 @@ entries packaged with Pablo or already in the cache can be loaded.
 By default, ``STD_CCD_CACHE`` does not automatically access the internet.
 Automatic CCD downloads of uncached residues can be enabled by setting
 ``STD_CCD_CACHE.auto_download = True``, and specific residues can be downloaded
-on a case-by-case basis with :py:meth:`openff.pablo.ccd.CcdCache.get_from_ccd`.
+on a case-by-case basis with :py:meth:`openff.toolkit.topology.pdb.ccd.CcdCache.get_from_ccd`.
 
 For details about the available methods, see the class documentation at
-:py:class:`openff.pablo.ccd.CcdCache`
+:py:class:`openff.toolkit.topology.pdb.ccd.CcdCache`
 """
