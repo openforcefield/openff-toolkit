@@ -1837,9 +1837,10 @@ class Topology(Serializable):
                 else:
                     atom_residue_name = "UNK"
 
+                # OpenMM expects residue and chain IDs to be strings.
                 # If the residue number is undefined, assume a default of "0"
                 if "residue_number" in atom.metadata:
-                    atom_residue_number = atom.metadata["residue_number"]
+                    atom_residue_number = str(atom.metadata["residue_number"])
                 else:
                     atom_residue_number = "0"
 
@@ -1851,7 +1852,7 @@ class Topology(Serializable):
 
                 # If the chain ID is undefined, assume a default of "X"
                 if "chain_id" in atom.metadata:
-                    atom_chain_id = atom.metadata["chain_id"]
+                    atom_chain_id = str(atom.metadata["chain_id"])
                 else:
                     atom_chain_id = "X"
 
