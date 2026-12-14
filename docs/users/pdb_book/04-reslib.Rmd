@@ -25,7 +25,7 @@ If you've generated a fix for a common residue, let us know --- we might upstrea
 You can read the entire interface in the [`CcdCache`] reference docs, but we summarize and motivate some important use cases here. In general, the way to add new residue definitions to the default library is with the [`with_`] and [`with_replaced`] methods:
 
 ```{python}
-from openff.pablo import STD_CCD_CACHE, ResidueDefinition
+from openff.toolkit.topology.pdb import STD_CCD_CACHE, ResidueDefinition
 
 my_residue_library = STD_CCD_CACHE.with_([
     # Create a custom ammonia definition
@@ -42,7 +42,7 @@ We'll see how to make custom definitions in the next chapter! Like the other `Cc
 
 <!--TODO: Make this more visual (actually generate the file?) -->
 ```{python}
-from openff.pablo import STD_CCD_CACHE, topology_from_pdb, ResidueDefinition
+from openff.toolkit.topology.pdb import STD_CCD_CACHE, topology_from_pdb, ResidueDefinition
 
 topology = topology_from_pdb(
     "nh3_tip5p.pdb",
@@ -142,15 +142,15 @@ The patch is a function that takes a single residue definition as an argument an
 
 The patching mechanism will not apply to residues added later with the [`with_`] and [`with_replaced`] methods. They will apply to all residues already in the cache and to new residues downloaded from the CCD.
 
-Some patch functions used by the default library are found in the [](openff.pablo.ccd.patches) module.
+Some patch functions used by the default library are found in the [](openff.toolkit.topology.pdb.ccd.patches) module.
 
 ## Defining a custom residue library
 
 The simplest residue library is a dictionary:
 
 ```{python}
-from openff.pablo import topology_from_pdb, ResidueDefinition
-from openff.pablo.chem import PEPTIDE_BOND
+from openff.toolkit.topology.pdb import topology_from_pdb, ResidueDefinition
+from openff.toolkit.topology.pdb.chem import PEPTIDE_BOND
 
 reslib = {
     "GLY": [
@@ -178,17 +178,17 @@ Of course, the default residue library would have no problem with this PDB file.
 
 You can also define a completely custom instance of [`CcdCache`]; this is described in [](#chapter:ccdcache).
 
-[`residue_library`]: openff.pablo.topology_from_pdb.params.residue_library
-[`ResidueDefinition`]: openff.pablo.ResidueDefinition
-[`STD_CCD_CACHE`]: openff.pablo.STD_CCD_CACHE
-[`CcdCache`]: openff.pablo.ccd.CcdCache
-[`CcdCache.with_varied_protonation`]: openff.pablo.ccd.CcdCache.with_varied_protonation
-[`acidic`]: openff.pablo.ccd.CcdCache.with_varied_protonation.params.acidic
-[`basic`]: openff.pablo.ccd.CcdCache.with_varied_protonation.params.basic
-[`with_`]: openff.pablo.ccd.CcdCache.with_
-[`with_replaced`]: openff.pablo.ccd.CcdCache.with_replaced
-[`with_virtual_sites`]: openff.pablo.ccd.CcdCache.with_virtual_sites
-[`with_vsite_water`]: openff.pablo.ccd.CcdCache.with_vsite_water
-[`ResidueDefinition.with_synonyms`]: openff.pablo.ResidueDefinition.with_synonyms
-[`with_patch`]: openff.pablo.ccd.CcdCache.with_patch
-[`topology_from_pdb`]: openff.pablo.topology_from_pdb
+[`residue_library`]: openff.toolkit.topology.pdb.topology_from_pdb.params.residue_library
+[`ResidueDefinition`]: openff.toolkit.topology.pdb.ResidueDefinition
+[`STD_CCD_CACHE`]: openff.toolkit.topology.pdb.STD_CCD_CACHE
+[`CcdCache`]: openff.toolkit.topology.pdb.ccd.CcdCache
+[`CcdCache.with_varied_protonation`]: openff.toolkit.topology.pdb.ccd.CcdCache.with_varied_protonation
+[`acidic`]: openff.toolkit.topology.pdb.ccd.CcdCache.with_varied_protonation.params.acidic
+[`basic`]: openff.toolkit.topology.pdb.ccd.CcdCache.with_varied_protonation.params.basic
+[`with_`]: openff.toolkit.topology.pdb.ccd.CcdCache.with_
+[`with_replaced`]: openff.toolkit.topology.pdb.ccd.CcdCache.with_replaced
+[`with_virtual_sites`]: openff.toolkit.topology.pdb.ccd.CcdCache.with_virtual_sites
+[`with_vsite_water`]: openff.toolkit.topology.pdb.ccd.CcdCache.with_vsite_water
+[`ResidueDefinition.with_synonyms`]: openff.toolkit.topology.pdb.ResidueDefinition.with_synonyms
+[`with_patch`]: openff.toolkit.topology.pdb.ccd.CcdCache.with_patch
+[`topology_from_pdb`]: openff.toolkit.topology.pdb.topology_from_pdb

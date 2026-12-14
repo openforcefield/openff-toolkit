@@ -13,6 +13,7 @@ installation
 examples
 releasehistory
 Frequently Asked Questions (FAQ) <https://docs.openforcefield.org/faq>
+glossary
 :::
 
 :::{toctree}
@@ -28,6 +29,7 @@ users/smirnoff
 users/virtualsites
 users/developing
 users/molecule_conversion
+users/pdb_book/index
 :::
 
 :::{toctree}

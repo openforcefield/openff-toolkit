@@ -18,4 +18,4 @@ Definitions in [`additional_definitions`] are often specified as anonymous defin
 
 `additional_definitions` has one more catch: it can only *add information* to *unknown* atoms and bonds, and can never *disambiguate* matches from the residue library. This is a check against getting the wrong chemistry by accident!
 
-[`additional_definitions`]: openff.pablo.topology_from_pdb.params.additional_definitions
+[`additional_definitions`]: openff.toolkit.topology.pdb.topology_from_pdb.params.additional_definitions

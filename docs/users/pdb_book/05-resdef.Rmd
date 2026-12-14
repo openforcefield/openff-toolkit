@@ -2,14 +2,14 @@
 # Creating custom residue definitions
 
 ```{python echo=FALSE, results='hide'}
-from openff.pablo.residue import (
+from openff.toolkit.topology.pdb.residue import (
     ResidueDefinition,
     AtomDefinition,
     BondDefinition,
 )
-from openff.pablo import STD_CCD_CACHE
-import openff.pablo.chem
-from openff.pablo._utils import react
+from openff.toolkit.topology.pdb import STD_CCD_CACHE
+import openff.toolkit.topology.pdb.chem
+from openff.toolkit.topology.pdb._utils import react
 import os
 os.chdir('structures/')
 ```
@@ -31,11 +31,11 @@ A typical residue definition consists of the following information:
 
 This information is stored in the attributes of the [`ResidueDefinition`], [`AtomDefinition`] and [`BondDefinition`] classes.
 
-Usually, the easiest way to construct a residue definition is to use one of the [constructor methods], which we'll detail in the next section. As a result, this section won't cover every attribute in detail --- instead, we'll focus on a high-level, operational overview. But the details are in the class docstrings and can be viewed in the [API docs](openff.pablo.residue)!
+Usually, the easiest way to construct a residue definition is to use one of the [constructor methods], which we'll detail in the next section. As a result, this section won't cover every attribute in detail --- instead, we'll focus on a high-level, operational overview. But the details are in the class docstrings and can be viewed in the [API docs](openff.toolkit.topology.pdb.residue)!
 
 ### Bonds
 
-It's usually not required to specify bonds by hand, as the constructor methods produce them automatically, and the most common linking bonds and crosslinks are specified in the [`openff.pablo.chem`] module. But there are some concepts that are shared between bonds, links, and crosslinks, so we'll briefly explain them here.
+It's usually not required to specify bonds by hand, as the constructor methods produce them automatically, and the most common linking bonds and crosslinks are specified in the [`openff.toolkit.topology.pdb.chem`] module. But there are some concepts that are shared between bonds, links, and crosslinks, so we'll briefly explain them here.
 
 Each bond in the residue is defined by a [`BondDefinition`] object. Bonds are specified as two atom names, plus some chemical information. These atom names always refer to the canonical names of the corresponding atoms, and never to
 synonyms; the canonical names act as the atom's unique identifier within the residue definition.
@@ -95,8 +95,8 @@ cysteine = ResidueDefinition.from_smiles(
     },
     residue_name = "CYS",
     description = "CYSTEINE",
-    linking_bond = openff.pablo.chem.PEPTIDE_BOND,
-    crosslink = openff.pablo.chem.DISULFIDE_BOND,
+    linking_bond = openff.toolkit.topology.pdb.chem.PEPTIDE_BOND,
+    crosslink = openff.toolkit.topology.pdb.chem.DISULFIDE_BOND,
     leaving_atoms = [7, 8, 10, 14],
 )
 cysteine.visualize()
@@ -189,34 +189,34 @@ The products can be given new names and other attribute values with the correspo
 
 Reactions can be used to create new residue definitions for a custom library, or to easily produce definitions of patterns that Pablo doesn't yet recognize for [`additional_definitions`].
 
-[`ResidueDefinition`]: openff.pablo.ResidueDefinition
-[`AtomDefinition`]: openff.pablo.residue.AtomDefinition
-[`BondDefinition`]: openff.pablo.residue.BondDefinition
-[constructor methods]: openff.pablo.ResidueDefinition:constructors
-[instance methods]: openff.pablo.ResidueDefinition:methods
-[`leaving`]: openff.pablo.residue.AtomDefinition.leaving
-[`ResidueDefinition.atoms`]: openff.pablo.ResidueDefinition.atoms
-[`ResidueDefinition.bonds`]: openff.pablo.ResidueDefinition.bonds
-[`ResidueDefinition.residue_name`]: openff.pablo.ResidueDefinition.residue_name
-[`ResidueDefinition.description`]: openff.pablo.ResidueDefinition.description
-[`ResidueDefinition.linking_bond`]: openff.pablo.ResidueDefinition.linking_bond
-[`ResidueDefinition.crosslink`]: openff.pablo.ResidueDefinition.crosslink
-[`ResidueDefinition.virtual_sites`]: openff.pablo.ResidueDefinition.virtual_sites
-[`atoms`]: openff.pablo.ResidueDefinition.atoms
-[`bonds`]: openff.pablo.ResidueDefinition.bonds
-[`residue_name`]: openff.pablo.ResidueDefinition.residue_name
-[`description`]: openff.pablo.ResidueDefinition.description
-[`linking_bond`]: openff.pablo.ResidueDefinition.linking_bond
-[`crosslink`]: openff.pablo.ResidueDefinition.crosslink
-[`virtual_sites`]: openff.pablo.ResidueDefinition.virtual_sites
-[`openff.pablo.chem`]: openff.pablo.chem
-[`additional_definitions`]: openff.pablo.topology_from_pdb.params.additional_definitions
-[`anon_from_smiles`]: openff.pablo.ResidueDefinition.anon_from_smiles
-[`anon_from_smiles_marked_leaving`]: openff.pablo.ResidueDefinition.anon_from_smiles_marked_leaving
-[`from_smiles`]: openff.pablo.ResidueDefinition.from_smiles
-[`from_molecule`]: openff.pablo.ResidueDefinition.from_molecule
+[`ResidueDefinition`]: openff.toolkit.topology.pdb.ResidueDefinition
+[`AtomDefinition`]: openff.toolkit.topology.pdb.residue.AtomDefinition
+[`BondDefinition`]: openff.toolkit.topology.pdb.residue.BondDefinition
+[constructor methods]: openff.toolkit.topology.pdb.ResidueDefinition
+[instance methods]: openff.toolkit.topology.pdb.ResidueDefinition
+[`leaving`]: openff.toolkit.topology.pdb.residue.AtomDefinition.leaving
+[`ResidueDefinition.atoms`]: openff.toolkit.topology.pdb.ResidueDefinition.atoms
+[`ResidueDefinition.bonds`]: openff.toolkit.topology.pdb.ResidueDefinition.bonds
+[`ResidueDefinition.residue_name`]: openff.toolkit.topology.pdb.ResidueDefinition.residue_name
+[`ResidueDefinition.description`]: openff.toolkit.topology.pdb.ResidueDefinition.description
+[`ResidueDefinition.linking_bond`]: openff.toolkit.topology.pdb.ResidueDefinition.linking_bond
+[`ResidueDefinition.crosslink`]: openff.toolkit.topology.pdb.ResidueDefinition.crosslink
+[`ResidueDefinition.virtual_sites`]: openff.toolkit.topology.pdb.ResidueDefinition.virtual_sites
+[`atoms`]: openff.toolkit.topology.pdb.ResidueDefinition.atoms
+[`bonds`]: openff.toolkit.topology.pdb.ResidueDefinition.bonds
+[`residue_name`]: openff.toolkit.topology.pdb.ResidueDefinition.residue_name
+[`description`]: openff.toolkit.topology.pdb.ResidueDefinition.description
+[`linking_bond`]: openff.toolkit.topology.pdb.ResidueDefinition.linking_bond
+[`crosslink`]: openff.toolkit.topology.pdb.ResidueDefinition.crosslink
+[`virtual_sites`]: openff.toolkit.topology.pdb.ResidueDefinition.virtual_sites
+[`openff.toolkit.topology.pdb.chem`]: openff.toolkit.topology.pdb.chem
+[`additional_definitions`]: openff.toolkit.topology.pdb.topology_from_pdb.params.additional_definitions
+[`anon_from_smiles`]: openff.toolkit.topology.pdb.ResidueDefinition.anon_from_smiles
+[`anon_from_smiles_marked_leaving`]: openff.toolkit.topology.pdb.ResidueDefinition.anon_from_smiles_marked_leaving
+[`from_smiles`]: openff.toolkit.topology.pdb.ResidueDefinition.from_smiles
+[`from_molecule`]: openff.toolkit.topology.pdb.ResidueDefinition.from_molecule
 [`Molecule`]: openff.toolkit.topology.Molecule
-[`CcdCache.with_varied_protonation`]: openff.pablo.ccd.CcdCache.with_varied_protonation
-[`ResidueDefinition.vary_protonation`]: openff.pablo.ResidueDefinition.vary_protonation
-[`ResidueDefinition.react`]: openff.pablo.ResidueDefinition.react
-[`react`]: openff.pablo.ResidueDefinition.react
+[`CcdCache.with_varied_protonation`]: openff.toolkit.topology.pdb.ccd.CcdCache.with_varied_protonation
+[`ResidueDefinition.vary_protonation`]: openff.toolkit.topology.pdb.ResidueDefinition.vary_protonation
+[`ResidueDefinition.react`]: openff.toolkit.topology.pdb.ResidueDefinition.react
+[`react`]: openff.toolkit.topology.pdb.ResidueDefinition.react

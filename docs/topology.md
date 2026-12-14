@@ -11,6 +11,10 @@ including offering serialization to a variety of standard formats (including [XM
 
 ## Primary objects
 
+<!--
+The autosummary directive renders to rST,
+so we must use eval-rst here and below
+-->
 ```{eval-rst}
 .. currentmodule:: openff.toolkit.topology
 .. autosummary::
@@ -39,3 +43,14 @@ including offering serialization to a variety of standard formats (including [XM
     HierarchyElement
 ```
 
+## PDB loader
+
+```{eval-rst}
+.. autosummary::
+   :recursive:
+   :caption: API Reference
+   :toctree: api/generated
+   :nosignatures:
+
+   openff.toolkit.topology.pdb
+```

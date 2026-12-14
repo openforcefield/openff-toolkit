@@ -9,8 +9,8 @@ In [](chapter:reslib), we discussed a bunch of ways to augment the CCD with your
 
 There are a few other arguments too, but they can be controlled more easily with the existing API. You can read the [API docs] to get more details on how a custom `CcdCache` is created.
 
-[API docs]: openff.pablo.ccd.CcdCache
-[`CcdCache`]: openff.pablo.ccd.CcdCache
-[`cache_path`]: openff.pablo.ccd.CcdCache.params.cache_path
-[`library_paths`]: openff.pablo.ccd.CcdCache.params.library_paths
-[`patches`]: openff.pablo.ccd.CcdCache.params.patches
+[API docs]: openff.toolkit.topology.pdb.ccd.CcdCache
+[`CcdCache`]: openff.toolkit.topology.pdb.ccd.CcdCache
+[`cache_path`]: openff.toolkit.topology.pdb.ccd.CcdCache.params.cache_path
+[`library_paths`]: openff.toolkit.topology.pdb.ccd.CcdCache.params.library_paths
+[`patches`]: openff.toolkit.topology.pdb.ccd.CcdCache.params.patches
