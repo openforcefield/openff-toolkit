@@ -1,0 +1,187 @@
+[workspace]
+channels = ["conda-forge"]
+name = "openff-toolkit"
+platforms = ["linux-64", "osx-64"]
+
+[tasks]
+test = "python -m pytest -x --durations=20 -r fE --tb=short -nauto --ignore=openff/toolkit/_tests/test_examples.py --ignore=openff/toolkit/_tests/test_links.py openff/toolkit/_tests"
+test-nomax = "python -m pytest --durations=20 -r fE --tb=short -nauto --ignore=openff/toolkit/_tests/test_examples.py --ignore=openff/toolkit/_tests/test_links.py openff/toolkit/_tests"
+slowtest = "python -m pytest -x --durations=20 -r fE --tb=short -nauto --runslow --ignore=openff/toolkit/_tests/test_examples.py --ignore=openff/toolkit/_tests/test_links.py openff/toolkit/_tests"
+doctest-docs = "pytest -v --no-cov --doctest-glob='docs/*.rst' --doctest-glob='docs/*.md' docs/"
+nbval = "python -m pytest -v --durations=10 --no-cov --nbval-lax docs/"
+doctest-docstrings = "pytest openff   -v -x -n logical --no-cov --doctest-modules   --ignore-glob='openff/toolkit/_tests*'   --ignore=openff/toolkit/data/   --ignore=openff/toolkit/utils/utils.py"
+linkcheck = "pytest -r fE --tb=short openff/toolkit/_tests/test_links.py"
+
+[dependencies]
+python = ">=3.12,<3.14"
+versioningit = "*"
+packaging = "*"
+numpy = "<2.3"
+networkx = "*"
+cachetools = "*"
+xmltodict = "<=1.0.2"
+python-constraint = "*"
+openff-forcefields = ">=2023.5.1"
+openff-units = "*"
+openff-amber-ff-ports = "*"
+openff-utilities = ">=0.1.5"
+typing_extensions = "*"
+gemmi = ">=0.6.5"
+rustworkx = ">=0.13.2"
+
+[activation.env]
+# The Toolkit is brought in as a transitive dependency, so the easiest way to
+# get the development version is to just import from the repo root before
+# everything else
+PYTHONPATH = "$PIXI_WORKSPACE_ROOT"
+
+[feature.py312.dependencies]
+python = "3.12.*"
+
+[feature.py313.dependencies]
+python = "3.13.*"
+
+[feature.openmm.dependencies]
+openmm = ">=7.6"
+
+[feature.interchange.dependencies]
+openff-interchange = ">=0.5"
+
+[feature.openmmforcefields.dependencies]
+openmmforcefields = ">=0.16.0"
+
+[feature.mdtraj.dependencies]
+mdtraj = "*"
+
+[feature.rdkit.dependencies]
+rdkit = "!=2024.3.6,!=2024.9.1"
+
+[feature.ambertools.dependencies]
+ambertools = ">=22"
+
+[feature.nagl.dependencies]
+openff-nagl-base = ">=0.4.0"
+openff-nagl-models = ">=0.3.0"
+
+[feature.openeye]
+channels = ["openeye", "conda-forge"]
+
+[feature.openeye.dependencies]
+openeye-toolkits = "*"
+
+[feature.test.dependencies]
+pytest = "8.*"
+pytest-cov = "*"
+pytest-xdist = "*"
+pytest-rerunfailures = "*"
+pytest-timeout = "*"
+pytest-socket = "*"
+pyyaml = "*"
+toml = "*"
+bson = "*"
+msgpack-python = "*"
+pydantic = "*"
+nbval = "*"
+nomkl = "*"
+
+[feature.examples.dependencies]
+qcelemental = "*"
+qcportal = ">=0.50"
+qcengine = "*"
+nglview = "*"
+jupyterlab = "*"
+
+# [feature.latest-deployment.dependencies]
+# openff-toolkit-examples = "*"
+
+# [feature.constructor.dependencies]
+# conda-build="*"
+# conda="*"
+# constructor=">3.1"
+# cookiecutter="*"
+
+[feature.docs.dependencies]
+myst-nb = "1.*"
+myst-parser = "*"
+docutils = "*"
+sphinx-notfound-page = "*"
+sphinx = "6.*"
+jupytext = "*"
+nglview = "==3.0.8"
+
+[feature.docs.pypi-dependencies]
+openff-sphinx-theme = { git = "https://github.com/openforcefield/openff-sphinx-theme.git", rev = "main" }
+sphinx-hoverxref = "*"
+sphinx-paramlinks = "*"
+
+[feature.docs.tasks]
+docs = "sphinx-build -j auto docs docs/_build/html"
+
+[environments]
+default = { features = [
+  "py312",
+  "default",
+  "openmm",
+  "interchange",
+  "openmmforcefields",
+  "mdtraj",
+  "examples",
+  "nagl",
+  "test",
+  "rdkit",
+  "openeye",
+  "ambertools",
+] }
+py313 = { features = [
+  "py313",
+  "default",
+  "openmm",
+  "interchange",
+  "mdtraj",
+  "examples",
+  "nagl",
+  "test",
+  "rdkit",
+  "openeye",
+] }
+docs = { features = [
+  "py312",
+  "default",
+  "openmm",
+  "interchange",
+  "openmmforcefields",
+  "mdtraj",
+  "examples",
+  "nagl",
+  "rdkit",
+  "openeye",
+  "ambertools",
+  "docs",
+] }
+# # These correspond to the environment .yamls
+# conda = { features = [
+#     "openff-toolkit-examples",
+#     "test",
+# ], no-default-feature=true }
+# conda-oe = { features = [
+#     "openff-toolkit-examples",
+#     "openeye",
+#     "test",
+# ], no-default-feature=true }
+# examples = { features = [
+#     "constructor",
+# ], no-default-feature=true }
+# installer = { features = [
+#     "constructor",
+# ], no-default-feature=true }
+# release-build = { features = [
+#     "constructor",
+# ], no-default-feature=true }
+
+# test_env = { features = [
+#     "constructor",
+# ] }
+
+# test_env_no_openeye = { features = [
+#     "constructor",
+# ] }
