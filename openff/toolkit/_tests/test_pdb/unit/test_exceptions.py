@@ -3,7 +3,7 @@ from collections.abc import Iterable, Sequence
 
 import pytest
 
-from openff.toolkit.topology.pdb import topology_from_pdb
+from openff.toolkit import Topology
 from openff.toolkit.topology.pdb._exceptions import create_pdb_residue_match_error
 from openff.toolkit.topology.pdb._matching import ResidueConectMismatch, ResidueMismatch
 from openff.toolkit.topology.pdb._pdb_data import PdbData
@@ -27,7 +27,7 @@ def test_auto_download_off_raises_clear_error_5eil(tmp_ccd_cache: CcdCache):
             ],
         ),
     ):
-        topology_from_pdb(
+        Topology.from_pdb(
             get_test_data_path("prepared_pdbs/5eil_fixed.pdb"),
             residue_library=tmp_ccd_cache,
         )
@@ -217,7 +217,7 @@ def test_report_2b0f_crosslink_and_linking_bond_on_same_atom(
     # definition
     with open(get_test_data_path("2B0F_ytf_nma.pdb")) as file:
         with pytest.raises(PdbResidueMatchError) as excinfo:
-            topology_from_pdb(file, residue_library=ytf_carboxy_crosslink_library)
+            Topology.from_pdb(file, residue_library=ytf_carboxy_crosslink_library)
 
     assert str(excinfo.value) == "\n".join(
         [
@@ -279,7 +279,7 @@ def test_report_vicinal_disulfide_with_partial_leaving_fragment(
     )
 
     with pytest.raises(PdbResidueMatchError) as excinfo:
-        topology_from_pdb(io.StringIO(pdb), residue_library=tmp_ccd_cache)
+        Topology.from_pdb(io.StringIO(pdb), residue_library=tmp_ccd_cache)
 
     assert str(excinfo.value) == "\n".join(
         [

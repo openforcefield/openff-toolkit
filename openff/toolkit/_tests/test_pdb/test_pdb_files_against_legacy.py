@@ -1,71 +1,65 @@
+"""Test a few PDB files against JSON topologies generated from the old loader.
+
+This file is not integrated into ``test_pdb_files_against_legacy.py`` because
+the new Topology objects are not identical to the old ones.
+"""
+
 from collections.abc import Collection, Mapping
 
 import pytest
 
-from openff.toolkit import Molecule, Topology
-from openff.toolkit.topology.pdb._pdb import topology_from_pdb
+from openff.toolkit import Topology
 from openff.toolkit.topology.pdb._utils import sort_tuple
 from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
 from openff.toolkit.topology.pdb.residue import ResidueDefinition
-from openff.toolkit.utils.exceptions import UnassignedChemistryInPDBError
 
 from .utils import get_test_data_path
 
-FAST_PDBS: list[tuple[str, list[Molecule], list[ResidueDefinition]]] = [
+FAST_PDBS: list[tuple[str, list[ResidueDefinition]]] = [
     (
-        "prepared_pdbs/193l_prepared.pdb",  # Filename
-        [],  # unknown_molecules
-        [],  # additional_substructures
+        "prepared_pdbs/193l_prepared.pdb",
+        [],
     ),
     (
         "3cu9_vicinal_disulfide.pdb",
-        [],
         [],
     ),
     (
         "e2_7nel.pdb",
         [
-            Molecule.from_smiles(
+            ResidueDefinition.anon_from_smiles(
                 r"C[C@]12CC[C@H]3[C@@H](CCc4cc(O)ccc34)[C@@H]1CC[C@@H]2O",
             ),
         ],
-        [],
     ),
     (
         "prepared_pdbs/ions.pdb",
-        [],
         [],
     ),
     (
         "prepared_pdbs/1hje_diffchain.pdb",
         [],
-        [],
     ),
     (
         "prepared_pdbs/1hje_samechain.pdb",
-        [],
         [],
     ),
     (
         "1UAO.pdb",
         [],
-        [],
     ),
     (
         "2MUM.pdb",
         [],
-        [],
     ),
     (
         "two_butanols.pdb",
-        [Molecule.from_smiles("CCCCO")],
-        [],
+        [ResidueDefinition.anon_from_smiles("CCCCO")],
     ),
 ]
-SLOW_PDBS: list[tuple[str, list[Molecule], list[ResidueDefinition]]] = [
+SLOW_PDBS: list[tuple[str, list[ResidueDefinition]]] = [
     (
         "prepared_pdbs/2hi7_prepared.pdb",
-        [],
         [],
     ),
 ]
@@ -73,70 +67,54 @@ SLOW_PDBS: list[tuple[str, list[Molecule], list[ResidueDefinition]]] = [
 
 @pytest.mark.slow
 @pytest.mark.parametrize(
-    ("pdbfile", "unknown_molecules", "additional_substructures"),
+    ("pdbfile", "additional_definitions"),
     SLOW_PDBS,
-    ids=[pdbfile for pdbfile, _, _ in SLOW_PDBS],
+    ids=[pdbfile for pdbfile, _ in SLOW_PDBS],
 )
 def test_connectivity_and_atom_order_and_net_residue_charge_and_metadata_matches_legacy_slow(
     pdbfile: str,
-    unknown_molecules: list[Molecule],
-    additional_substructures: list[ResidueDefinition],
+    additional_definitions: list[ResidueDefinition],
     tmp_ccd_cache: CcdCache,
 ):
     tmp_ccd_cache.auto_download = True
     connectivity_and_atom_order_and_net_residue_charge_and_metadata_matches_legacy(
         pdbfile,
-        unknown_molecules,
-        additional_substructures,
+        additional_definitions,
         tmp_ccd_cache,
     )
 
 
 @pytest.mark.parametrize(
-    ("pdbfile", "unknown_molecules", "additional_substructures"),
+    ("pdbfile", "additional_definitions"),
     FAST_PDBS,
-    ids=[pdbfile for pdbfile, _, _ in FAST_PDBS],
+    ids=[pdbfile for pdbfile, _ in FAST_PDBS],
 )
 def test_connectivity_and_atom_order_and_net_residue_charge_and_metadata_matches_legacy_fast(
     pdbfile: str,
-    unknown_molecules: list[Molecule],
-    additional_substructures: list[ResidueDefinition],
+    additional_definitions: list[ResidueDefinition],
     tmp_ccd_cache: CcdCache,
 ):
     tmp_ccd_cache.auto_download = True
     connectivity_and_atom_order_and_net_residue_charge_and_metadata_matches_legacy(
         pdbfile,
-        unknown_molecules,
-        additional_substructures,
+        additional_definitions,
         tmp_ccd_cache,
     )
 
 
 def connectivity_and_atom_order_and_net_residue_charge_and_metadata_matches_legacy(
     pdbfile: str,
-    unknown_molecules: list[Molecule],
-    additional_substructures: list[ResidueDefinition],
+    additional_definitions: list[ResidueDefinition],
     residue_library: Mapping[str, Collection[ResidueDefinition]],
 ):
-    filename = get_test_data_path(pdbfile)
+    pdb_filename = get_test_data_path(pdbfile)
 
-    try:
-        legacy_top: Topology = Topology.from_pdb(
-            filename,
-            unique_molecules=unknown_molecules,
-            _additional_substructures=[resdef.to_openff_molecule() for resdef in additional_substructures],
-        )
-    except UnassignedChemistryInPDBError as e:
-        pytest.skip(f"PDB file {pdbfile} cannot be loaded by legacy loader")
-        raise e
+    legacy_top: Topology = Topology.from_json(pdb_filename.with_suffix(".topology.json").read_text())
 
-    pablo_top = topology_from_pdb(
-        filename,
+    pablo_top = Topology.from_pdb(
+        pdb_filename,
         residue_library=residue_library,
-        additional_definitions=[
-            *(ResidueDefinition.anon_from_molecule(mol) for mol in unknown_molecules),
-            *additional_substructures,
-        ],
+        additional_definitions=additional_definitions,
     )
 
     assert pablo_top.n_molecules == legacy_top.n_molecules

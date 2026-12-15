@@ -13,8 +13,13 @@ __all__ = [
 
 from collections.abc import Collection
 
+from openff.toolkit.utils.exceptions import (
+    OpenFFToolkitException,
+    UnassignedChemistryInPDBError,
+)
 
-class PabloError(ValueError):
+
+class PabloError(OpenFFToolkitException, ValueError):
     """A generic Pablo error. Base class of all Pablo errors."""
 
     pass
@@ -32,10 +37,13 @@ class ResidueValidationError(PabloError):
     pass
 
 
-class PdbResidueMatchError(PabloError):
+class PdbResidueMatchError(UnassignedChemistryInPDBError, PabloError):
     """A residue could not be matched to a residue definition while loading a file."""
 
-    pass
+    def __init__(self, msg: str):
+        # Skip UnassignedChemistryInPDBError's legacy hint-building __init__
+        # TODO: Remove this after legacy PDB loading methods are deleted
+        super(UnassignedChemistryInPDBError, self).__init__(msg)
 
 
 class UnknownOrAmbiguousSerialInConectError(PabloError):

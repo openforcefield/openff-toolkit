@@ -6,7 +6,6 @@ import pytest
 from openff.toolkit import Molecule, Topology, unit
 from openff.toolkit.topology import Atom
 from openff.toolkit.topology.pdb import STD_CCD_CACHE
-from openff.toolkit.topology.pdb._pdb import topology_from_pdb
 from openff.toolkit.topology.pdb._utils import sort_tuple, unwrap
 from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
 from openff.toolkit.topology.pdb.chem import PEPTIDE_BOND
@@ -20,7 +19,7 @@ from .utils import get_test_data_path
 def test_2zuq_cross_chain_disulfide_discontinuous(tmp_ccd_cache: CcdCache):
     pdbfn = get_test_data_path("prepared_pdbs/2zuq_prepared.pdb")
     with pytest.warns():
-        topology = topology_from_pdb(pdbfn, residue_library=tmp_ccd_cache)
+        topology = Topology.from_pdb(pdbfn, residue_library=tmp_ccd_cache)
 
     # Correct number of molecules
     assert topology.n_molecules == 3
@@ -65,7 +64,7 @@ def test_2mum_neutralized_has_all_neutral_aas(
     tmp_ccd_cache: CcdCache,
 ):
     pdbfn = get_test_data_path("prepared_pdbs/2MUM_neutralized.pdb")
-    topology = topology_from_pdb(pdbfn, residue_library=tmp_ccd_cache)
+    topology = Topology.from_pdb(pdbfn, residue_library=tmp_ccd_cache)
     assert {residue.identifier[3] for residue in topology.residues} == all_aa_resnames
     assert {
         atom.formal_charge.m_as("elementary_charge")
@@ -76,7 +75,7 @@ def test_2mum_neutralized_has_all_neutral_aas(
 @pytest.mark.slow
 def test_1p3q_loads_chains_without_ter(tmp_ccd_cache: CcdCache):
     pdbfn = get_test_data_path("prepared_pdbs/1p3q_noter.pdb")
-    topology = topology_from_pdb(pdbfn, residue_library=tmp_ccd_cache)
+    topology = Topology.from_pdb(pdbfn, residue_library=tmp_ccd_cache)
 
     # Correct number of molecules
     assert topology.n_molecules == 5
@@ -107,7 +106,7 @@ def test_5eil_is_three_proteins_with_ncaa_plus_fe3_and_water(tmp_ccd_cache: CcdC
     tmp_ccd_cache.get_from_ccd("BP5")
     tmp_ccd_cache.get_from_ccd("FE")
 
-    topology = topology_from_pdb(
+    topology = Topology.from_pdb(
         get_test_data_path("prepared_pdbs/5eil_fixed.pdb"),
         residue_library=tmp_ccd_cache,
     )
@@ -137,7 +136,7 @@ def test_5eil_is_three_proteins_with_ncaa_plus_fe3_and_water(tmp_ccd_cache: CcdC
 def test_3ip9_loads_with_augmented_resdb(tmp_ccd_cache: CcdCache):
     smiles = "[c:1]1([H:41])[c:2]([H:42])[c:3]2[c:4]([c:5]([H:43])[c:6]1[N:7]1[C:8](=[O:9])[C:10]([H:44])([H:45])[C@@:11]([S:12][C:13]([C@:14]([N:15]([H:16])[H:50])([C:17](=[O:18])[O:19][H:59])[H:49])([H:47])[H:48])([H:46])[C:20]1=[O:21])[C:22](=[O:23])[O:24][C:25]21[c:26]2[c:27]([c:28]([H:51])[c:29]([O:32][H:54])[c:30]([H:52])[c:31]2[H:53])[O:33][c:34]2[c:35]1[c:36]([H:55])[c:37]([H:56])[c:38]([O:40][H:58])[c:39]2[H:57]"
     leavers = {16, 19, 59}
-    pablo_top = topology_from_pdb(
+    pablo_top = Topology.from_pdb(
         get_test_data_path("prepared_pdbs/3ip9_dye_solvated.pdb"),
         residue_library=tmp_ccd_cache.with_(
             {
@@ -270,7 +269,7 @@ def test_3ip9_loads_via_conects(tmp_ccd_cache: CcdCache):
     assert "CA" not in {atom.name for atom in substructure_mol.atoms}
     assert "H" not in {atom.name for atom in substructure_mol.atoms}
 
-    pablo_top = topology_from_pdb(
+    pablo_top = Topology.from_pdb(
         path,
         residue_library=tmp_ccd_cache.with_(
             [
@@ -285,12 +284,6 @@ def test_3ip9_loads_via_conects(tmp_ccd_cache: CcdCache):
     )
     assert "DYE" in [res.identifier[3] for res in pablo_top.molecule(0).residues]
 
-    # legacy_top: Topology = Topology.from_pdb(
-    #     path,
-    #     # _additional_substructures is a PROTOTYPE.
-    #     # Its behavior and input type are likely to change.
-    #     _additional_substructures=[substructure_mol],
-    # )
     legacy_top = Topology.from_json(
         get_test_data_path("prepared_pdbs/3ip9_dye_solvated.json").read_text(),
     )
@@ -336,7 +329,7 @@ def test_e2_loads_via_conects(tmp_ccd_cache: CcdCache):
     resdef = ResidueDefinition.from_molecule(substructure_mol)
     assert all(len(atom.synonyms) == 0 for atom in resdef.atoms)
 
-    top = topology_from_pdb(
+    top = Topology.from_pdb(
         path,
         residue_library={"EST": [resdef]},
     )
@@ -383,7 +376,7 @@ def test_3ip9_trimmed_loads_via_conects_like_legacy(tmp_ccd_cache: CcdCache):
     assert "CA" not in {atom.name for atom in substructure_mol.atoms}
     assert "H" not in {atom.name for atom in substructure_mol.atoms}
 
-    pablo_top = topology_from_pdb(
+    pablo_top = Topology.from_pdb(
         path,
         residue_library=tmp_ccd_cache.with_(
             [
@@ -398,12 +391,7 @@ def test_3ip9_trimmed_loads_via_conects_like_legacy(tmp_ccd_cache: CcdCache):
     )
     assert "DYE" in [res.identifier[3] for res in pablo_top.molecule(0).residues]
 
-    legacy_top: Topology = Topology.from_pdb(
-        path,
-        # _additional_substructures is a PROTOTYPE.
-        # Its behavior and input type are likely to change.
-        _additional_substructures=[substructure_mol],
-    )
+    legacy_top = Topology.from_json(path.with_suffix(".topology.json").read_text())
 
     assert pablo_top.n_molecules == legacy_top.n_molecules
     for pablo_mol, legacy_mol in zip(pablo_top.molecules, legacy_top.molecules):
@@ -443,7 +431,7 @@ def test_3ip9_trimmed_loads_via_conects(tmp_ccd_cache: CcdCache):
 
     pdb_path = get_test_data_path("3ip9_dye_trimmed.pdb")
 
-    top = topology_from_pdb(
+    top = Topology.from_pdb(
         pdb_path,
         residue_library=tmp_ccd_cache.with_([resdef]),
     )
@@ -472,7 +460,7 @@ def test_3ip9_trimmed_loads_via_dye_additional_definitions(tmp_ccd_cache: CcdCac
 
     pdb_path = get_test_data_path("3ip9_dye_trimmed.pdb")
 
-    top = topology_from_pdb(
+    top = Topology.from_pdb(
         pdb_path,
         residue_library=tmp_ccd_cache,
         additional_definitions=[resdef],
@@ -509,7 +497,7 @@ def test_3ip9_trimmed_loads_via_anon_dye_additional_definitions(
 
     pdb_path = get_test_data_path(filename)
 
-    top = topology_from_pdb(
+    top = Topology.from_pdb(
         pdb_path,
         residue_library=tmp_ccd_cache,
         additional_definitions=[resdef],
@@ -535,7 +523,7 @@ def test_3ip9_trimmed_loads_via_anon_whole_molecule_additional_definitions(
 
     resdef = ResidueDefinition.anon_from_sdf(sdf_path)
 
-    top = topology_from_pdb(
+    top = Topology.from_pdb(
         pdb_path,
         residue_library=tmp_ccd_cache,
         additional_definitions=[resdef],
@@ -580,7 +568,7 @@ def test_big_bilayer(tmp_ccd_cache: CcdCache):
     records. It also checks that 4-letter residue names work and that
     hexadecimal residue numbers work.
     """
-    top = topology_from_pdb(
+    top = Topology.from_pdb(
         get_test_data_path("big_bilayer.pdb"),
         residue_library=tmp_ccd_cache.with_(
             {
@@ -735,7 +723,7 @@ def test_big_bilayer(tmp_ccd_cache: CcdCache):
 @pytest.mark.xfail
 def test_cannot_load_arg_alternate_resonance_form(tmp_ccd_cache: CcdCache):
     """One day this will pass, but not just yet"""
-    topology_from_pdb(
+    Topology.from_pdb(
         get_test_data_path("capped_arg_altresonance.pdb"),
         residue_library=tmp_ccd_cache,
     )
@@ -743,7 +731,7 @@ def test_cannot_load_arg_alternate_resonance_form(tmp_ccd_cache: CcdCache):
 
 def test_can_load_arg_alternate_resonance_form_with_conects(tmp_ccd_cache: CcdCache):
     """Polymer residue with non-standard resonance form and CONECT records"""
-    topology_from_pdb(
+    Topology.from_pdb(
         get_test_data_path("capped_arg_altresonance_conect.pdb"),
         residue_library=tmp_ccd_cache,
     )
@@ -754,7 +742,7 @@ def test_misplaced_ter_with_custom_resdef_gives_clear_error(tmp_ccd_cache: CcdCa
         ValueError,
         match="didn't match: Bond to next residue expected but cannot form polymer bond across TER record",
     ):
-        topology_from_pdb(
+        Topology.from_pdb(
             get_test_data_path("capped_ser_extrater.pdb"),
             residue_library=tmp_ccd_cache,
         )
@@ -782,7 +770,7 @@ def test_unknown_residue_gives_clear_error(tmp_ccd_cache: CcdCache):
         ValueError,
         check=check_err,
     ):
-        topology_from_pdb(path, residue_library=tmp_ccd_cache)
+        Topology.from_pdb(path, residue_library=tmp_ccd_cache)
 
 
 def test_unmatched_residues_give_clear_error(
@@ -818,7 +806,7 @@ def test_unmatched_residues_give_clear_error(
         ValueError,
         check=check_err,
     ):
-        topology_from_pdb(
+        Topology.from_pdb(
             path,
             residue_library={
                 "CYS": [cys_def_deprotonated_sidechain.replace(crosslink=None)],
@@ -829,7 +817,7 @@ def test_unmatched_residues_give_clear_error(
 def test_polyglycines_loads_with_augmented_ccd(tmp_ccd_cache: CcdCache):
     # Loading this PDB file with this augmented CCD cache will test all kinds
     # of residue-residue interface; see prepared_pdbs/polyglycines.py
-    topology = topology_from_pdb(
+    topology = Topology.from_pdb(
         get_test_data_path("prepared_pdbs/polyglycines.pdb"),
         residue_library=tmp_ccd_cache.with_(
             [
@@ -915,7 +903,7 @@ def test_5ap1_fails_with_broken_resdefs(
     path = get_test_data_path(filename).absolute()
 
     with pytest.raises(PdbResidueMatchError):
-        topology_from_pdb(
+        Topology.from_pdb(
             path,
             residue_library=resdb,
             additional_definitions=[
@@ -927,8 +915,6 @@ def test_5ap1_fails_with_broken_resdefs(
 
 
 def test_microviridin_crosslinks(tmp_ccd_cache: CcdCache):
-    from openff.toolkit.topology.pdb import topology_from_pdb
-
     custom_residue_database = tmp_ccd_cache.with_(
         {
             "TH4": [
@@ -1007,7 +993,7 @@ def test_microviridin_crosslinks(tmp_ccd_cache: CcdCache):
         },
     )
 
-    topology_from_pdb(
+    Topology.from_pdb(
         get_test_data_path("microviridin_edited.pdb").absolute(),
         residue_library=custom_residue_database,
     )
@@ -1023,7 +1009,7 @@ def test_complex_pdb_1flr(tmp_ccd_cache: CcdCache):
         UserWarning,
         match="Alt loc support is limited; only empty or 'A' alt locs will be read",
     ):
-        topology = topology_from_pdb(
+        topology = Topology.from_pdb(
             get_test_data_path("prepared_pdbs/1FLR_prepared.pdb"),
             residue_library=tmp_ccd_cache.with_patch(
                 "THR",
@@ -1065,7 +1051,7 @@ def test_7yv1_using_sdf(tmp_ccd_cache: CcdCache):
     )
 
     with pytest.warns(UserWarning, match="Alt locs not supported"):
-        _topology = topology_from_pdb(
+        _topology = Topology.from_pdb(
             file=get_test_data_path("7yv1/7yv1_prepped.pdb"),
             residue_library=tmp_ccd_cache,
             additional_definitions=[ligand],
@@ -1077,8 +1063,8 @@ def test_7yv1_peptide_using_sdf(tmp_ccd_cache: CcdCache):
         get_test_data_path("7yv1/7yv1_ligand.sdf"),
     )
 
-    _topology = topology_from_pdb(
-        file=get_test_data_path("7yv1/7yv1_prepped_cyclicpeptide.pdb"),
+    _topology = Topology.from_pdb(
+        file_path=get_test_data_path("7yv1/7yv1_prepped_cyclicpeptide.pdb"),
         residue_library=tmp_ccd_cache,
         additional_definitions=[ligand],
     )
@@ -1086,7 +1072,7 @@ def test_7yv1_peptide_using_sdf(tmp_ccd_cache: CcdCache):
 
 def test_two_butanols_fails_with_no_additional_definitions(tmp_ccd_cache: CcdCache):
     with pytest.raises(PdbResidueMatchError):
-        topology_from_pdb(
+        Topology.from_pdb(
             get_test_data_path("two_butanols.pdb"),
             residue_library=tmp_ccd_cache,
             additional_definitions=[],
@@ -1095,7 +1081,7 @@ def test_two_butanols_fails_with_no_additional_definitions(tmp_ccd_cache: CcdCac
 
 def test_two_butanols_fails_with_wrong_additional_definitions(tmp_ccd_cache: CcdCache):
     with pytest.raises(PdbResidueMatchError):
-        topology_from_pdb(
+        Topology.from_pdb(
             get_test_data_path("two_butanols.pdb"),
             residue_library=tmp_ccd_cache,
             additional_definitions=[ResidueDefinition.anon_from_smiles("CCC")],
@@ -1104,7 +1090,7 @@ def test_two_butanols_fails_with_wrong_additional_definitions(tmp_ccd_cache: Ccd
 
 def test_1csa_maestro_loads(tmp_ccd_cache: CcdCache):
     tmp_ccd_cache.auto_download = True
-    maestro_top = topology_from_pdb(
+    maestro_top = Topology.from_pdb(
         get_test_data_path("prepared_pdbs/1csa_maestro.pdb"),
         residue_library=tmp_ccd_cache,
     )
@@ -1124,7 +1110,7 @@ def test_1csa_maestro_loads(tmp_ccd_cache: CcdCache):
 def test_1csa_maestro_waterfirst_loads(tmp_ccd_cache: CcdCache):
     """Test cyclic peptide after monomeric residue with PDB file with first (cyclic peptide) molecule moved to end"""
     tmp_ccd_cache.auto_download = True
-    maestro_top = topology_from_pdb(
+    maestro_top = Topology.from_pdb(
         get_test_data_path("prepared_pdbs/1csa_maestro_waterfirst.pdb"),
         residue_library=tmp_ccd_cache,
     )
@@ -1140,7 +1126,7 @@ def test_1csa_maestro_waterfirst_loads(tmp_ccd_cache: CcdCache):
     assert maestro_top.n_unique_molecules == 4
 
 
-# TODO: Test that the correct atom metadata are written out (as documented in topology_from_pdb())
+# TODO: Test that the correct atom metadata are written out (as documented in Topology.from_pdb())
 
 
 def test_semaglutide_with_crosslink(tmp_ccd_cache: CcdCache):
@@ -1154,7 +1140,7 @@ def test_semaglutide_with_crosslink(tmp_ccd_cache: CcdCache):
         bond_order=1,
     )
 
-    topology = topology_from_pdb(
+    topology = Topology.from_pdb(
         get_test_data_path("semaglutide.pdb"),
         residue_library=crosslinked_ccd,
     )
@@ -1230,9 +1216,9 @@ def test_peptide_bonded_to_undefined_residues(
         return True
 
     with pytest.raises(PdbResidueMatchError, check=check_err):
-        topology_from_pdb(path, residue_library=tmp_ccd_cache)
+        Topology.from_pdb(path, residue_library=tmp_ccd_cache)
 
-    top = topology_from_pdb(
+    top = Topology.from_pdb(
         path,
         residue_library=tmp_ccd_cache,
         additional_definitions=[
@@ -1253,7 +1239,7 @@ class TestMultipleLinkagesOnSameAtom:
         pdb_path = get_test_data_path("2B0F.pdb").absolute()
 
         # Load the ACE-YTF-CYS PDB file
-        topology_from_pdb(pdb_path, residue_library=ytf_carboxy_crosslink_library)
+        Topology.from_pdb(pdb_path, residue_library=ytf_carboxy_crosslink_library)
 
     def test_2b0f_crosslink_on_same_atom_as_linking_loads_with_resdef_atom_rename(
         self,
@@ -1288,7 +1274,7 @@ class TestMultipleLinkagesOnSameAtom:
         )
 
         # Load the ACE-YTF-CYS PDB file
-        topology_from_pdb(pdb_path, residue_library=residue_library)
+        Topology.from_pdb(pdb_path, residue_library=residue_library)
 
     def test_2b0f_crosslink_on_same_atom_as_linking_with_next_residue_is_rejected(
         self,
@@ -1301,7 +1287,7 @@ class TestMultipleLinkagesOnSameAtom:
         pdb_path = get_test_data_path("2B0F_ytf_nma.pdb").absolute()
 
         with pytest.raises(PdbResidueMatchError, match="B:YTF#7"):
-            topology_from_pdb(pdb_path, residue_library=ytf_carboxy_crosslink_library)
+            Topology.from_pdb(pdb_path, residue_library=ytf_carboxy_crosslink_library)
 
     def test_2b0f_crosslink_on_same_atom_as_linking_without_crosslink_forms_linking_bond(
         self,
@@ -1312,7 +1298,7 @@ class TestMultipleLinkagesOnSameAtom:
         # by the peptide bond to NMA B 8 alone, and no crosslink is formed.
         pdb_path = get_test_data_path("2B0F_ytf_nma_no_crosslink.pdb").absolute()
 
-        topology = topology_from_pdb(
+        topology = Topology.from_pdb(
             pdb_path,
             residue_library=ytf_carboxy_crosslink_library,
         )
@@ -1345,7 +1331,7 @@ def test_conflicting_residue_definitions_give_clear_error():
     )
 
     with pytest.raises(PdbResidueMatchError) as excinfo:
-        topology_from_pdb(path, residue_library={"CYS": [cysteine, alkoxide]})
+        Topology.from_pdb(path, residue_library={"CYS": [cysteine, alkoxide]})
 
     assert str(excinfo.value) == "\n".join(
         [

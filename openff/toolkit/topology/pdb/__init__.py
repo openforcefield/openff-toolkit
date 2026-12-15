@@ -5,7 +5,6 @@ PDB loader that uses the CCD to read most PDB files without guessing bonds
 from importlib.metadata import version
 
 from . import ccd, chem, exceptions, residue
-from ._pdb import topology_from_pdb
 from ._std_ccd_cache import STD_CCD_CACHE as _STD_CCD_CACHE
 from .ccd import CcdCache
 from .residue import ResidueDefinition
@@ -17,7 +16,6 @@ __all__ = [
     "chem",
     "exceptions",
     "residue",
-    "topology_from_pdb",
 ]
 
 # This reassignment lets us workaround an Autodoc limitation:

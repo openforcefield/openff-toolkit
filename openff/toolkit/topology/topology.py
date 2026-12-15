@@ -12,9 +12,10 @@ Class definitions to represent a molecular system and its chemical components
 
 """
 
-import re
+import logging
+import warnings
 from collections import defaultdict
-from collections.abc import Generator, Iterable, Iterator, MutableMapping
+from collections.abc import Collection, Generator, Iterable, Iterator, Mapping, MutableMapping
 from contextlib import nullcontext
 from copy import deepcopy
 from pathlib import Path
@@ -37,6 +38,16 @@ from openff.toolkit.topology._mm_molecule import (
     _SimpleMolecule,
 )
 from openff.toolkit.topology.molecule import FrozenMolecule, HierarchyElement
+from openff.toolkit.topology.pdb._matching import SuccessfulMatch
+from openff.toolkit.topology.pdb._pdb_data import PdbData
+from openff.toolkit.topology.pdb._std_ccd_cache import STD_CCD_CACHE
+from openff.toolkit.topology.pdb._utils import (
+    coerce_or_leave,
+    cryst_to_box_vectors,
+    sort_tuple,
+)
+from openff.toolkit.topology.pdb.exceptions import PabloError
+from openff.toolkit.topology.pdb.residue import ResidueDefinition
 from openff.toolkit.utils import quantity_to_string, string_to_quantity
 from openff.toolkit.utils.constants import (
     ALLOWED_AROMATICITY_MODELS,
@@ -60,7 +71,7 @@ from openff.toolkit.utils.exceptions import (
 )
 from openff.toolkit.utils.serialization import Serializable
 from openff.toolkit.utils.toolkits import GLOBAL_TOOLKIT_REGISTRY
-from openff.toolkit.utils.utils import get_data_file_path, requires_package
+from openff.toolkit.utils.utils import requires_package
 
 if TYPE_CHECKING:
     import mdtraj
@@ -88,8 +99,10 @@ _DISTANCE_UNITS = set(
             "meter",
             "fermi",
         ]
-    ]
+    ],
 )
+
+logger = logging.getLogger(__name__)
 
 
 class _TransformedDict(MutableMapping):
@@ -474,7 +487,7 @@ class Topology(Serializable):
             raise InvalidAromaticityModelError(
                 "Mismatch in aromaticity models. Trying to add a Topology with aromaticity model "
                 f"{other.aromaticity_model} to a Topology with aromaticity model "
-                f"{self.aromaticity_model}"
+                f"{self.aromaticity_model}",
             )
 
         self._cached_chemically_identical_molecules = None
@@ -589,7 +602,7 @@ class Topology(Serializable):
         if aromaticity_model not in ALLOWED_AROMATICITY_MODELS:
             raise InvalidAromaticityModelError(
                 f"Read aromaticity model {aromaticity_model} which is not in the set of allowed aromaticity models:  "
-                f"{ALLOWED_AROMATICITY_MODELS}."
+                f"{ALLOWED_AROMATICITY_MODELS}.",
             )
 
         self._aromaticity_model = aromaticity_model
@@ -663,11 +676,11 @@ class Topology(Serializable):
         """
         if is_periodic is True and self.box_vectors is None:
             raise InvalidPeriodicityError(
-                "Cannot set is_periodic to True without box vectors. Set box vectors directly instead."
+                "Cannot set is_periodic to True without box vectors. Set box vectors directly instead.",
             )
         if is_periodic is False and self.box_vectors is not None:
             raise InvalidPeriodicityError(
-                "Cannot set is_periodic to False while box vectors are stored. First set box_vectors to None."
+                "Cannot set is_periodic to False while box vectors are stored. First set box_vectors to None.",
             )
 
     @property
@@ -1066,7 +1079,9 @@ class Topology(Serializable):
                         topology_atom_indices.append(self.atom_index(atom))  # type: ignore[arg-type]
 
                     environment_match = Topology._ChemicalEnvironmentMatch(
-                        tuple(match), unique_mol, tuple(topology_atom_indices)
+                        tuple(match),
+                        unique_mol,
+                        tuple(topology_atom_indices),
                     )
 
                     matches.append(environment_match)
@@ -1308,7 +1323,7 @@ class Topology(Serializable):
                 raise VirtualSitesUnsupportedError(
                     f"Atom {atom} has element None and is probably a virtual site. Virtual sites "
                     "cannot be stored in `Topology` objects but can be stored in `Interchange` "
-                    "objects produced by `ForceField`s with virtual site parameters."
+                    "objects produced by `ForceField`s with virtual site parameters.",
                 )
             omm_topology_G.add_node(
                 atom.index,
@@ -1393,7 +1408,7 @@ class Topology(Serializable):
         if unique_molecules is None:
             raise MissingUniqueMoleculesError(
                 "Topology.from_openmm requires a list of Molecule objects "
-                "passed as unique_molecules, but None was passed."
+                "passed as unique_molecules, but None was passed.",
             )
 
         # Convert all unique mols to graphs
@@ -1444,7 +1459,7 @@ class Topology(Serializable):
                             unq_mol_G,
                             mapping.items(),  # type: ignore[union-attr]
                             omm_mol_G,
-                        )
+                        ),
                     )
                     match_found = True
                     break
@@ -1489,7 +1504,7 @@ class Topology(Serializable):
             omm_mol_G,
         ) in topology_molecules_to_add:
             local_top_to_ref_index = dict(
-                [(top_index - first_index, ref_index) for top_index, ref_index in top_to_ref_index]
+                [(top_index - first_index, ref_index) for top_index, ref_index in top_to_ref_index],
             )
             unq_mol = graph_to_unq_mol[unq_mol_G]
             remapped_mol = unq_mol.remap(local_top_to_ref_index, current_to_new=False)
@@ -1535,79 +1550,62 @@ class Topology(Serializable):
 
     @classmethod
     @requires_package("openmm")
+    @requires_package("gemmi")
+    @requires_package("rustworkx")
     def from_pdb(
         cls,
         file_path: str | Path | TextIO,
+        residue_library: Mapping[
+            str,
+            Collection[ResidueDefinition],
+        ] = STD_CCD_CACHE,
+        additional_definitions: Collection[ResidueDefinition] = [],
         unique_molecules: Iterable[Molecule] | None = None,
-        toolkit_registry=GLOBAL_TOOLKIT_REGISTRY,
+        format: Literal["PDB", "CIF", None] = None,
+        use_canonical_names: bool = False,
+        toolkit_registry: TKR = GLOBAL_TOOLKIT_REGISTRY,
         _custom_substructures: dict[str, list[str]] | None = None,
         _additional_substructures: Iterable[Molecule] | None = None,
     ):
         """
-        Loads supported or user-specified molecules from a PDB file.
+        Load a PDB file into an OpenFF ``Topology``.
 
-        Currently, canonical proteins, waters, and monoatomic ions are supported
-        without CONECT records via residue and atom names, and molecules
-        specified in the ``unique_molecules`` argument are supported when
-        CONECT records are provided.
+        This function requires all hydrogens (and all other atoms) to be present
+        in the PDB file, and that atom and residue names are consistent with the
+        ``residue_library`` or otherwise identified by the
+        ``additional_definitions`` argument or the deprecated
+        ``unique_molecules``, ``_custom_substructures``, and
+        ``_additional_substructures`` arguments. In return, it provides full
+        chemical information on the entire PDB file.
 
         .. warning::
             Molecules in the resulting Topology will adopt
             the geometric stereochemistry in the PDB, even if this conflicts
-            with the stereochemistry specified in ``unique_molecules``.
+            with the stereochemistry specified in the arguments.
 
-        All molecules in the PDB file have the following requirements:
+        To load a PDB file with molecules including any residue not found in the
+        CCD, or with residues that differ from that specified under a particular
+        residue name, provide your own ``residue_library``. Any mapping from a
+        residue name to a list of :py:data:`ResidueDefinition
+        <openff.toolkit.topology.pdb.ResidueDefinition>`
+        objects may be used, but the :py:mod:`ccd <openff.toolkit.topology.pdb.ccd>`
+        module provides tools for augmenting the CCD.
 
-        * Polymer molecules must use the standard atom names described in the
-          `PDB Chemical Component Dictionary <https://www.wwpdb.org/data/ccd>`_
-          (PDB CCD).
-        * There must be no missing atoms (all hydrogens must be explicit).
-        * All particles must correspond to an atomic nucleus (particles in the
-          PDB representing "virtual sites" or "extra points" are not allowed).
-        * All bonds must be specified by either CONECT records, or for
-          polymers and water by the PDB CCD via the residue and atom name.
-        * CONECT records must correspond only to chemical bonds (CONECT records
-          representing an angle constraints are not allowed).
-        * CONECT records may be redundant with connectivity defined by residue
-          templates.
+        Alternatively, to load a single-residue molecule that is not present in
+        the CCD, name that molecule ``"UNL"`` (or any name not present in the
+        ``residue_library``), specify its CONECT records, and provide the
+        appropriate molecule to the ``additional_definitions`` argument.
 
-        Currently, the only supported polymers are proteins made of the 20
-        canonical amino acids. For details on the polymer loading used here,
-        see :py:meth:`Molecule.from_polymer_pdb`.
-
-        Waters can be recognized in either of two ways:
-
-        * By the residue name "HOH" and atom names "H1", "H2", and "O".
-        * By ATOM records which include element information and CONECT records.
-
-        Monoatomic ions supported by Sage are recognized (Na+, Li+, K+, Rb+,
-        Cs+, F-, Cl-, Br-, and I-). To load other monoatomic ions, use the
-        ``unique_molecules`` keyword argument.
-
-        The ``unique_molecules`` keyword argument can be used to load arbitrary
-        molecules from the PDB file. These molecules match a group of atoms in
-        the PDB file when their atomic elements and connectivity are identical;
-        elements and CONECT records must therefore be explicitly specified in
-        the PDB file. Information missing from the PDB format, such as bond
-        orders and formal charges, is then taken from the matching unique
-        molecule. Unique molecule matches will overwrite bond order and formal
-        charge assignments from other sources. Stereochemistry is assigned
-        based on the geometry in the PDB, even if this differs from the
-        stereochemistry in the unique molecule.
-
-        A user-defined molecule in the PDB file must exactly match a unique
-        molecule to successfully load it - substructures and superstructures
-        will raise :py:exc:`UnassignedChemistryInPDBError`. Unique molecules
-        need not be present in the PDB.
+        Note that chemical information is derived from matching the residue
+        definitions provided to this function to the atom names, residue names,
+        elements, formal charges, and CONECT records in the PDB file. In
+        particular, the presence, absence, or electronic properties of a bond
+        are never inferred from atomic coordinates. However, the stereochemistry
+        of atoms and bonds are computed from their atomic coordinates, even when
+        that information is present in a residue definition.
 
         Metadata such as residues, chains, and atom names are recorded in the
-        ``Atom.metadata`` attribute, which is a dictionary mapping from the
-        strings ``"residue_name"``, ``"residue_number"``, ``"insertion_code"``,
-        and ``"chain_id"`` to the appropriate value. The topology returned by
-        this method can expose residue and chain iterators which can be
-        accessed using :py:meth:`Topology.hierarchy_iterator`, such as
-        ``top.hierarchy_iterator("residues")`` and ``top.hierarchy_iterator
-        ("chains")``.
+        ``Atom.metadata`` attribute. See the notes below for a full description.
 
         A CRYST line in the PDB, if present, will be interpreted as periodic
         box vectors in Angstroms.
@@ -1615,31 +1613,127 @@ class Topology(Serializable):
         Parameters
         ----------
         file_path
-            PDB information to be passed to OpenMM PDBFile object for loading
+            The path to the PDB file or the PDB file as a file-like object.
+        residue_library
+            The library of residues to identify the atoms in the PDB file by. By
+            default, a patched version of the CCD. Chemistry is identified by
+            atom and residue names. If multiple residue definitions match a
+            particular residue, the first one encountered is applied.
+        additional_definitions
+            Additional residue definitions to match against all residues that
+            found no matches in the ``residue_library``. These definitions can
+            match whether or not the residue name matches. Unlike
+            ``residue_library``, this requires that CONECT records be present
+            for any bonds not covered by the library and performs a match
+            between the chemical graphs rather than using residue and atom names
+            to detect chemistry.
+
+            This argument covers the use cases of and is preferred to the
+            deprecated ``unique_molecules``, ``_custom_substructures``, and
+            ``_additional_substructures`` arguments. To use this argument with
+            OpenFF ``Molecule`` objects or SMILES strings, see the
+            ``ResidueDefinition.from_*`` class methods.
         unique_molecules
-            OpenFF Molecule objects corresponding to the molecules in the input
-            PDB. See above for details.
+            **DEPRECATED:** Use ``additional_definitions`` instead. OpenFF
+            Molecule objects corresponding to the molecules in the input
+            PDB.
+        format
+            The file format the file is encoded in. `"PDB"` expects a standard
+            PDB file. `"CIF"` expects a PDBx/mmCIF file. Omitting the argument
+            or `None` interprets files with a known filename according to their
+            filename extension, or an unknown filename extension as PDB.
+        use_canonical_names
+            If ``True``, atom names in the PDB file will be replaced by the
+            canonical name for the same atom from the residue library.
         toolkit_registry
-            The ToolkitRegistry to use as the cheminformatics backend.
+            **DEPRECAT#ED:** This argument does nothing and will be removed in a
+            future version of the Toolkit.
         _custom_substructures: dict[str, list[str]], Default = {}
-            Experimental and unstable. Dictionary where keys are the names of new substructures
-            (cannot overlap with existing amino acid names) and the values are the new substructure
-            entries that follow the same format as those used in the amino acid substructure library
+            **DEPRECATED:** Use ``additional_definitions`` instead. Experimental
+            and unstable. Dictionary where keys are the names of new
+            substructures (cannot overlap with existing amino acid names) and
+            the values are the new substructure entries that follow the same
+            format as those used in the amino acid substructure library
         _additional_substructures
-            Experimental and unstable. Molecule with atom.metadata["substructure_atom"] =
-            True or False for all atoms. Currently only stable for independent, standalone
-            molecules not bonded to a larger protein/molecule. (For that use _custom_substructures)
+            **DEPRECATED:** Use ``additional_definitions`` instead. Experimental
+            and unstable. Molecule with ``atom.metadata["substructure_atom"]``
+            set to ``True`` or ``False`` for all atoms.
 
-        Returns
-        -------
-        topology
+        Notes
+        -----
 
-        Raises
-        ------
+        This function uses a residue library to load a PDB file from its atom
+        and residue names without guessing bonds. Bonds will be added by
+        comparing atom and residue names to the residues defined in the
+        ``residue_library`` argument, which by default uses a patched version of
+        the RCSB Chemical Component Dictionary (CCD). This is the dictionary of
+        residue and atom names that the RCSB PDB is referenced against. The CCD
+        is very large and cannot be distributed with this software, so by
+        default internet access is required to use it.
 
-        UnassignedChemistryInPDBError
-            If an atom or bond could not be assigned; the exception will
-            provide a detailed diagnostic of what went wrong.
+        The produced ``Topology`` will have its atoms in the same order as the
+        PDB file in all cases except when the atoms in one molecule are divided
+        by another molecule. This can happen, for example, if a PDB file with 3
+        chains A, B and C has a disulfide bond between A and C. In this case,
+        chains A and C form a single molecule, but the atoms from B should be in
+        the middle. This atom ordering cannot be represented in
+        :py:class:`openff.toolkit.Topology <openff.toolkit.topology.Topology>`
+        unless all 3 chains are included in a single :py:class:`openff.toolkit.Molecule
+        <openff.toolkit.topology.Molecule>`, which would then represent two
+        distinct chemical molecules. When this occurs, atoms from the latter
+        chain(s) appear immediately after the first, and atoms from other
+        molecules appear later.
+
+        The following metadata are specified for all atoms produced by this
+        method and can be accessed via ``topology.atom(i).metadata[key]``:
+
+        ``"residue_name"``
+            The residue name
+        ``"residue_number"``
+            The residue number, converted to an ``int``. If the residue number
+            cannot be converted to an ``int``, the residue index instead.
+        ``"res_seq"``
+            The residue number as the string found in the PDB file
+        ``"residue_index"``
+            The residue index; the first residue has index ``0``, the second
+            ``1``, etc., regardless of the value of the res_seq column.
+        ``"insertion_code"``
+            The icode for the atom's residue. Used to align residue numbers
+            between proteins with indels.
+        ``"chain_id"``
+            The letter identifier for the atom's chain.
+        ``"pdb_index"``
+            The atom's index in the PDB file. Sometimes called rank. Not to be
+            confused with ``"atom_serial"``, which is the number given to the
+            atom in the second column of the PDB file. Guaranteed to be unique.
+            Care is taken to make this match the index of the atom within the
+            topology as closely as possible, but this is not possible when
+            virtual sites are present or when the PDB atom order cannot be
+            represented in a ``Topology``.
+        ``"used_synonym"``
+            The name of the atom that was found in the PDB file. By default,
+            `atom.name` is set to this.
+        ``"canonical_name"``
+            The canonical name of the atom in the residue library. `atom.name`
+            can be set to this with the `use_canonical_names` argument.
+        ``"atom_serial"``
+            The serial number of the atom, found in the second column of the PDB
+            file, as a string. Not guaranteed to be unique.
+        ``"b_factor"``
+            The temperature b-factor for the atom.
+        ``"occupancy"``
+            The occupancy for the atom.
+        ``"alt_loc"``
+            The alternate location code for the atom.
+        ``"pdb_line_no"``
+            The line number in the PDB file that contained this atom record.
+        ``"matched_residue_description"``
+            The residue description found in the residue library.
+        ``"matched_stereo"``
+            The stereochemistry defined for this atom in the residue definition.
+            This may differ from the stereochemistry assigned to the atom, which
+            is computed from the atomic coordinates. One of the strings ``"R"``,
+            ``"S"``, or ``""``.
 
         Examples
         --------
@@ -1656,114 +1750,54 @@ class Topology(Serializable):
         >>> [*top.hierarchy_iterator("residues")]
         [HierarchyElement ('A', '1', ' ', 'ACE') of iterator 'residues' containing 6 atom(s), HierarchyElement ('A', '2', ' ', 'SER') of iterator 'residues' containing 11 atom(s), HierarchyElement ('A', '3', ' ', 'NME') of iterator 'residues' containing 6 atom(s), HierarchyElement ('B', '1', ' ', 'ACE') of iterator 'residues' containing 6 atom(s), HierarchyElement ('B', '2', ' ', 'CYS') of iterator 'residues' containing 11 atom(s), HierarchyElement ('B', '3', ' ', 'NME') of iterator 'residues' containing 6 atom(s)]
 
-        Polymer systems can also be supported if ``_custom_substructures`` are
-        given as a ``dict[str, list[str]]``, where the keys are unique atom
-        names and the values are lists of substructure SMARTS. The substructure
-        SMARTS must follow the same format as given in the `residue
-        substructure connectivity library
-        <https://github.com/openforcefield/openff-toolkit/blob/main/openff/toolkit/data/proteins/aa_residues_substructures_explicit_bond_orders_with_caps_explicit_connectivity.json>`_:
-        ``"<bond>[#<atomic number>D<degree>+<formal charge>:<id>]<bond>"`` for monomer
-        atoms and ``"<bond>[*:<id>]"`` for adjacent neighboring atoms
-        (NOTE: This functionality is experimental!)
+        Polymer systems are supported via the ``additional_definitions``
+        argument and the anonymous ``ResidueDefinition`` constructor methods.
+        ``additional_definitions`` match to leftover atoms after named-based
+        residue matching is finished and operates via graph-based matching to
+        PDB chemical information and CONECT records. Unlike the name-based
+        matching, this supports unlimited branching.
 
-        >>> PE_substructs = {
-        ...     "PE": [
-        ...         "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[*:1]",
-        ...         "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[#1D1+0:8])-[*:1]",
-        ...         "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[#1D1+0:1]",
-        ...     ]
-        ... }
+        >>> polyethylene_residue_definition = ResidueDefinition.anon_from_smiles_marked_leaving(
+        ...     "[H:1]C([H])([H])C([H])([H])[H:2]",
+        ...     description="POLYETHYLENE",
+        ... )
         >>> top = Topology.from_pdb(
-        ...          get_data_file_path("systems/test_systems/PE.pdb"),
-        ...          _custom_substructures=PE_substructs,
-        ...      )
+        ...      get_data_file_path("systems/test_systems/PE.pdb"),
+        ...      additional_definitions=[polyethylene_residue_definition],
+        ...  )
         """  # noqa: E501
-        import io
-        import json
-
-        import openmm.unit as openmm_unit
-        from openmm.app import PDBFile
-
-        if isinstance(file_path, str | io.TextIOBase):
-            pass
-        elif isinstance(file_path, Path):
-            file_path = file_path.as_posix()
+        if hasattr(file_path, "readlines"):
+            if format is None and hasattr(file_path, "filename"):
+                format = Path(file_path.filename).suffix[1:].upper()  # pyright: ignore[reportAssignmentType, reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownArgumentType]
+            elif format is None or format == "":
+                format = "PDB"
+            data = PdbData.from_file_object(file_path, format=format)  # pyright: ignore[reportArgumentType]
         else:
-            raise ValueError(f"Unexpected type {type(file_path)}")
+            data = PdbData.from_file(file_path, format=format)  # pyright: ignore[reportArgumentType]
 
-        if not _custom_substructures:
-            _custom_substructures = dict()
+        all_additional_definitions = [
+            *additional_definitions,
+            *(ResidueDefinition.anon_from_molecule(mol) for mol in unique_molecules or []),
+            *(ResidueDefinition.anon_from_molecule(mol) for mol in _additional_substructures or []),
+            *(
+                ResidueDefinition._anon_from_smarts(smarts)
+                for _name, smarts_list in (_custom_substructures or {}).items()
+                for smarts in smarts_list
+            ),
+        ]
 
-        pdb = PDBFile(file_path)
-
-        substructure_file_path = get_data_file_path(
-            "proteins/aa_residues_substructures_explicit_bond_orders_with_caps_explicit_connectivity.json"
+        matches = data.get_successful_matches(
+            residue_library,
+            all_additional_definitions,
         )
 
-        with open(substructure_file_path) as subfile:
-            substructure_dictionary = json.load(subfile)  # preserving order is useful later when saving metadata
-        substructure_dictionary["HOH"] = {"[H:1][O:2][H:3]": ["H1", "O", "H2"]}
-        substructure_dictionary["Li"] = {"[Li+1:1]": ["Li"]}
-        substructure_dictionary["Na"] = {"[Na+1:1]": ["Na"]}
-        substructure_dictionary["K"] = {"[K+1:1]": ["K"]}
-        substructure_dictionary["Rb"] = {"[Rb+1:1]": ["Rb"]}
-        substructure_dictionary["Cs"] = {"[Cs+1:1]": ["Cs"]}
-        substructure_dictionary["F"] = {"[F-1:1]": ["F"]}
-        substructure_dictionary["Cl"] = {"[Cl-1:1]": ["Cl"]}
-        substructure_dictionary["Br"] = {"[Br-1:1]": ["Br"]}
-        substructure_dictionary["I"] = {"[I-1:1]": ["I"]}
-
-        if not (unique_molecules):
-            unique_molecules = []
-
-        substructure_dictionary["UNIQUE_MOLECULE"] = {}
-
-        for unique_molecule in unique_molecules:
-            mapped_smiles = unique_molecule.to_smiles(mapped=True)
-            substructure_dictionary["UNIQUE_MOLECULE"][mapped_smiles] = [a.name for a in unique_molecule.atoms]
-
-        substructure_dictionary["ADDITIONAL_SUBSTRUCTURE"] = {}
-
-        if _additional_substructures:
-            for mol in _additional_substructures:
-                label_mol = Molecule(mol)
-                c = 0
-                label_mol.properties["atom_map"] = {}
-                for atom in label_mol.atoms:
-                    if atom.metadata["substructure_atom"]:
-                        label_mol.properties["atom_map"][atom.molecule_atom_index] = c
-                        c += 1
-                smi = label_mol.to_smiles(mapped=True)
-                # remove unmapped atoms from mapped smiles. This will catch things like
-                # `[H]` and `[Cl]` but not anything with 3 characters like `[H:1]`
-                smi = re.sub(r"\[[A-Za-z]{1,2}\]", "[*]", smi)
-                # Remove any orphaned () that remain
-                smi = smi.replace("()", "")
-
-                substructure_dictionary["ADDITIONAL_SUBSTRUCTURE"][smi] = []
-
-        substructure_dictionary["ADDITIONAL_SUBSTRUCTURE_OVERLAP"] = {}
-
-        coords_angstrom = np.array([[*vec3.value_in_unit(openmm_unit.angstrom)] for vec3 in pdb.getPositions()])
-
-        topology: Topology = toolkit_registry.call(
-            "_polymer_openmm_pdbfile_to_offtop",
-            cls,
-            pdb,
-            substructure_dictionary,
-            coords_angstrom,
-            _custom_substructures,
+        topology = _build_topology(
+            matches=matches,
+            data=data,
+            use_canonical_names=use_canonical_names,
         )
 
-        for off_atom, atom in zip(topology.atoms, pdb.topology.atoms()):
-            off_atom.metadata["residue_name"] = atom.residue.name
-            off_atom.metadata["residue_number"] = atom.residue.id
-            off_atom.metadata["insertion_code"] = atom.residue.insertionCode
-            off_atom.metadata["chain_id"] = atom.residue.chain.id
-            off_atom.name = atom.name
-
-        for offmol in topology.molecules:
-            offmol.add_default_hierarchy_schemes()  # type: ignore[operator]
+        _check_all_conects(topology, data)
 
         return topology
 
@@ -1915,7 +1949,7 @@ class Topology(Serializable):
                 else:
                     raise RuntimeError(
                         "Unexpected bond type found while iterating over Topology.bonds."
-                        f"Found {type(bond)}, allowed are Bond and _SimpleBond."
+                        f"Found {type(bond)}, allowed are Bond and _SimpleBond.",
                     )
 
                 omm_topology.addBond(
@@ -2106,7 +2140,7 @@ class Topology(Serializable):
         array = Quantity(np.asarray(array.to(unit.nanometer).magnitude), unit.nanometer)
         if array.shape != (self.n_atoms, 3):  # type: ignore[attr-defined]
             raise WrongShapeError(
-                f"Array has shape {array.shape} but should have shape {self.n_atoms, 3}"  # type: ignore[attr-defined]
+                f"Array has shape {array.shape} but should have shape {self.n_atoms, 3}",  # type: ignore[attr-defined]
             )
 
         start = 0
@@ -2216,7 +2250,7 @@ class Topology(Serializable):
             atomj = j
         else:
             raise ValueError(
-                f"Invalid input passed to is_bonded(). Expected ints or `Atom`s, got {type(i)} and {type(j)}"
+                f"Invalid input passed to is_bonded(). Expected ints or `Atom`s, got {type(i)} and {type(j)}",
             )
 
         for bond in atomi.bonds:
@@ -2264,13 +2298,13 @@ class Topology(Serializable):
         if not isinstance(atom_topology_index, int):
             raise ValueError(
                 "Argument passed to `Topology.atom` must be an int. "
-                f"Given argument of type {type(atom_topology_index)}."
+                f"Given argument of type {type(atom_topology_index)}.",
             )
 
         if not (0 <= atom_topology_index < self.n_atoms):
             raise AtomNotInTopologyError(
                 f"No atom with index {atom_topology_index} exists in this topology, "
-                f"which contains {self.n_atoms} atoms."
+                f"which contains {self.n_atoms} atoms.",
             )
 
         this_molecule_start_index = 0
@@ -2285,7 +2319,7 @@ class Topology(Serializable):
             this_molecule_start_index += molecule.n_atoms
 
         raise AtomNotInTopologyError(
-            f"No atom with index {atom_topology_index} exists in this topology, which contains {self.n_atoms} atoms."
+            f"No atom with index {atom_topology_index} exists in this topology, which contains {self.n_atoms} atoms.",
         )
 
         # Potentially more computationally efficient lookup ( O(largest_molecule_natoms)? )
@@ -2316,13 +2350,13 @@ class Topology(Serializable):
         if not isinstance(bond_topology_index, int):
             raise ValueError(
                 "Argument passed to `Topology.bond` must be an int. "
-                f"Given argument of type {type(bond_topology_index)}."
+                f"Given argument of type {type(bond_topology_index)}.",
             )
 
         if not (0 <= bond_topology_index < self.n_bonds):
             raise BondNotInTopologyError(
                 f"No bond with index {bond_topology_index} exists in this topology, "
-                f"which contains {self.n_bonds} bonds."
+                f"which contains {self.n_bonds} bonds.",
             )
 
         this_molecule_start_index = 0
@@ -2400,12 +2434,12 @@ class Topology(Serializable):
             if isinstance(existing_distance, Quantity) and distance is True:
                 raise ConstraintExsistsError(
                     f"Atoms ({iatom},{jatom}) already constrained with distance {existing_distance} "
-                    "but attempting to override with unspecified distance"
+                    "but attempting to override with unspecified distance",
                 )
             if (existing_distance is True) and (distance is True):
                 raise ConstraintExsistsError(
                     f"Atoms ({iatom},{jatom}) already constrained with unspecified distance "
-                    "but attempting to override with unspecified distance"
+                    "but attempting to override with unspecified distance",
                 )
             if distance is False:
                 del self._constrained_atom_pairs[(iatom, jatom)]
@@ -2475,12 +2509,12 @@ class Topology(Serializable):
         if ensure_correct_connectivity:
             raise ValueError(
                 "`ensure_correct_connectivity` not (yet) implemented "
-                "(requires passing multi-molecule SDF files to NGLview)"
+                "(requires passing multi-molecule SDF files to NGLview)",
             )
 
         if self.get_positions() is None:
             raise MissingConformersError(
-                "All molecules in this topology must have positions for it to be visualized in a widget."
+                "All molecules in this topology must have positions for it to be visualized in a widget.",
             )
 
         widget = nglview.NGLWidget(
@@ -2553,5 +2587,98 @@ class Topology(Serializable):
             raise AttributeError(
                 f"'{self.__class__.__name__}' object has no attribute '{name}'. If looking for a "
                 "`HierarchyScheme` iterator, not all molecules in this topology have an interator "
-                f"name {name} defined."
+                f"name {name} defined.",
             ) from error
+
+
+def _build_topology(
+    matches: Iterable[SuccessfulMatch],
+    data: PdbData,
+    *,
+    use_canonical_names: bool,
+) -> Topology:
+    rdmol = data.matches_to_rdmol(matches, use_canonical_names=use_canonical_names)
+
+    # Set positions
+    logger.debug("Setting conformer to PDB positions")
+    rdmol_pdb_indices = [atom.properties["pdb_index"] for atom in rdmol.atoms]
+    positions = np.stack([data.x, data.y, data.z], axis=-1) * unit.angstrom
+    rdmol = rdmol.edit().add_conformer_and(positions[rdmol_pdb_indices]).freeze()
+
+    molecules: list[Molecule] = []
+    for rdmol in rdmol.split_molecule_fragments():
+        offmol = rdmol.edit().assign_stereochemistry_from_3d_and().freeze().to_openff_molecule()
+        offmol.add_default_hierarchy_schemes()
+        molecules.append(offmol)
+
+    logger.debug("produce topology")
+    topology = Topology.from_molecules(molecules)
+
+    topology_pdb_indices = [atom.metadata["pdb_index"] for atom in topology.atoms]
+    if topology_pdb_indices != sorted(topology_pdb_indices):
+        logger.debug(
+            "\n".join(
+                f"topology index {j: <7} has pdb index {i: <7}" for j, i in enumerate(topology_pdb_indices) if i != j
+            ),
+        )
+        warnings.warn(
+            "Input PDB has an atom ordering that cannot be represented in an"
+            + " OpenFF Topology. The atoms in this topology will not be in same"
+            + " order as those in PDB file",
+        )
+
+    _set_box_vectors_from_pdb_convention(topology, data)
+
+    return topology
+
+
+def _check_all_conects(topology: Topology, data: PdbData):
+    all_bonds: set[tuple[int, int]] = {
+        sort_tuple((bond.atom1.metadata["pdb_index"], bond.atom2.metadata["pdb_index"]))  # pyright: ignore[reportAssignmentType]
+        for bond in topology.bonds
+    }
+    logger.debug(f"checking bonds in topology: {sorted(all_bonds)}")
+
+    conect_bonds: set[tuple[int, int]] = set()
+    for i, js in enumerate(data.conects):
+        if data.model[i] != data.model[0]:
+            logger.debug("Only checking CONECT records from first model")
+            break
+        for j in js:
+            conect_bonds.add(sort_tuple((i, j)))
+    logger.debug(f"against conects: {sorted(conect_bonds)}")
+    if not conect_bonds.issubset(all_bonds):
+        unknown_conects = conect_bonds.difference(all_bonds)
+        raise PabloError(
+            f"{len(unknown_conects)} bonds in CONECT records were not assigned chemical information:",
+            sorted(
+                {
+                    sort_tuple(
+                        (
+                            coerce_or_leave(data.serial[a], int),
+                            coerce_or_leave(data.serial[b], int),
+                        ),
+                    )
+                    for a, b in unknown_conects
+                },
+            ),
+        )
+
+
+def _set_box_vectors_from_pdb_convention(topology: Topology, data: PdbData):
+    if (
+        data.cryst1_a is not None
+        and data.cryst1_b is not None
+        and data.cryst1_c is not None
+        and data.cryst1_alpha is not None
+        and data.cryst1_beta is not None
+        and data.cryst1_gamma is not None
+    ):
+        topology.box_vectors = cryst_to_box_vectors(
+            data.cryst1_a,
+            data.cryst1_b,
+            data.cryst1_c,
+            data.cryst1_alpha,
+            data.cryst1_beta,
+            data.cryst1_gamma,
+        )

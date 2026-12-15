@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 
 from openff.toolkit import Molecule, Topology
-from openff.toolkit.topology.pdb._pdb import topology_from_pdb
 from openff.toolkit.topology.pdb._utils import sort_tuple
 from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
 from openff.toolkit.topology.pdb.residue import ResidueDefinition
@@ -109,7 +108,7 @@ def test_extended_atom_residue_numbering(
     pdbfile = path_stem.with_suffix(".pdb")
     jsontopfile = path_stem.with_suffix(".json")
 
-    pablo_top = topology_from_pdb(
+    pablo_top = Topology.from_pdb(
         get_test_data_path(pdbfile),
         residue_library=tmp_ccd_cache,
     )
@@ -142,7 +141,7 @@ def test_topology_identical_to_jsontop_slow(
 ):
     tmp_ccd_cache.auto_download = True
 
-    pablo_top = topology_from_pdb(
+    pablo_top = Topology.from_pdb(
         get_test_data_path(pdbfile),
         additional_definitions=additional_definitions,
         residue_library=tmp_ccd_cache,
@@ -247,7 +246,7 @@ def polymers(
     recwarn: pytest.WarningsRecorder,
 ):
     jsontop_top = Topology.from_json(get_test_data_path(jsontopfile).read_text())
-    pablo_top = topology_from_pdb(
+    pablo_top = Topology.from_pdb(
         get_test_data_path(pdbfile),
         additional_definitions=additional_definitions,
         residue_library=residue_library,

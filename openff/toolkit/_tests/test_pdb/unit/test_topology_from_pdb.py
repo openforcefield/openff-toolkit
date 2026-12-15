@@ -2,16 +2,14 @@ from io import StringIO
 
 import pytest
 
-from openff.toolkit.topology.pdb._pdb import (
-    topology_from_pdb,
-)
+from openff.toolkit import Topology
 from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
 from openff.toolkit.topology.pdb.residue import ResidueDefinition
 
 
 def test_load_file_object(cys_pdblines: list[str], tmp_ccd_cache: CcdCache):
     with StringIO(initial_value="\n".join(cys_pdblines)) as f:
-        top = topology_from_pdb(f, residue_library=tmp_ccd_cache)
+        top = Topology.from_pdb(f, residue_library=tmp_ccd_cache)
     assert top.n_atoms == 14
 
 
@@ -34,7 +32,7 @@ def test_conect_to_vsite():
     }
 
     with StringIO("\n".join(atom_records)) as f:
-        topology_from_pdb(f, residue_library=resdb)
+        Topology.from_pdb(f, residue_library=resdb)
 
         f.write(f"\n{conect_record}\n")
         f.seek(0)
@@ -47,4 +45,4 @@ def test_conect_to_vsite():
                 ],
             ),
         ):
-            topology_from_pdb(f, residue_library=resdb)
+            Topology.from_pdb(f, residue_library=resdb)
