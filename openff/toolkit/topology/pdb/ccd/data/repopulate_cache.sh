@@ -39,6 +39,7 @@ resnames=(
     C
     ACE
     NME
+    NH2
     NA
     CL
     BR
