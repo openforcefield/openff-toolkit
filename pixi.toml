@@ -1,15 +1,15 @@
 [workspace]
 channels = ["conda-forge"]
 name = "openff-toolkit"
-platforms = ["linux-64", "osx-64"]
+platforms = ["linux-64", "osx-64", "osx-arm64"]
 
 [tasks]
-test = "python -m pytest -x --durations=20 -r fE --tb=short -nauto --ignore=openff/toolkit/_tests/test_examples.py --ignore=openff/toolkit/_tests/test_links.py openff/toolkit/_tests"
+test = "python -m pytest --durations=20 -r fE --tb=short -nauto --ignore=openff/toolkit/_tests/test_examples.py --ignore=openff/toolkit/_tests/test_links.py openff/toolkit/_tests"
 test-nomax = "python -m pytest --durations=20 -r fE --tb=short -nauto --ignore=openff/toolkit/_tests/test_examples.py --ignore=openff/toolkit/_tests/test_links.py openff/toolkit/_tests"
-slowtest = "python -m pytest -x --durations=20 -r fE --tb=short -nauto --runslow --ignore=openff/toolkit/_tests/test_examples.py --ignore=openff/toolkit/_tests/test_links.py openff/toolkit/_tests"
+slowtest = "python -m pytest --durations=20 -r fE --tb=short -nauto --runslow --ignore=openff/toolkit/_tests/test_examples.py --ignore=openff/toolkit/_tests/test_links.py openff/toolkit/_tests"
 doctest-docs = "pytest -v --no-cov --doctest-glob='docs/*.rst' --doctest-glob='docs/*.md' docs/"
 nbval = "python -m pytest -v --durations=10 --no-cov --nbval-lax docs/"
-doctest-docstrings = "pytest openff   -v -x -n logical --no-cov --doctest-modules   --ignore-glob='openff/toolkit/_tests*'   --ignore=openff/toolkit/data/   --ignore=openff/toolkit/utils/utils.py"
+doctest-docstrings = "pytest openff -v -n logical --no-cov --doctest-modules   --ignore-glob='openff/toolkit/_tests*'   --ignore=openff/toolkit/data/   --ignore=openff/toolkit/utils/utils.py"
 linkcheck = "pytest -r fE --tb=short openff/toolkit/_tests/test_links.py"
 
 [dependencies]
@@ -76,6 +76,7 @@ pytest-xdist = "*"
 pytest-rerunfailures = "*"
 pytest-timeout = "*"
 pytest-socket = "*"
+pytest-mock = "*"
 pyyaml = "*"
 toml = "*"
 bson = "*"
@@ -83,6 +84,9 @@ msgpack-python = "*"
 pydantic = "*"
 nbval = "*"
 nomkl = "*"
+
+[feature.test.pypi-dependencies]
+openff-test-parameter-plugins = { path = "utilities/test_plugins", editable = true }
 
 [feature.examples.dependencies]
 qcelemental = "*"
