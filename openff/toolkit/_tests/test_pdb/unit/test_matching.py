@@ -7,6 +7,7 @@ from openff.toolkit.topology.pdb._matching import AdditionalDefMatch, ResidueMis
 from openff.toolkit.topology.pdb._pdb_data import ResidueMatch
 from openff.toolkit.topology.pdb._utils import unwrap
 from openff.toolkit.topology.pdb.residue import AtomDefinition, ResidueDefinition
+from openff.toolkit.utils.rdkit_wrapper import RDKitToolkitWrapper
 
 from ..utils import only_match
 
@@ -205,6 +206,7 @@ class TestResidueMatch:
 
         mol = Molecule.from_mapped_smiles(
             "[C-:1]1([H:2])[C-:3]([H:4])[C:5]([H:6])=[C:7]([H:8])[C:9]([H:10])=[C:11]([H:12])1",
+            toolkit_registry=RDKitToolkitWrapper(),  #  OpenEye doesn't like this SMILES
         )
         mol.generate_unique_atom_names()
         contrived_dicarbanion = ResidueDefinition.from_molecule(
