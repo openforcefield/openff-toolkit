@@ -1343,7 +1343,10 @@ class TestTopology:
         Test that to_openmm preserves atom names that are unique per-residue by default
         """
         # Create a topology from a capped dialanine
-        off_topology = Topology.from_pdb(get_data_file_path("proteins/MainChain_ALA_ALA.pdb"))
+        off_topology = Topology.from_pdb(
+            get_data_file_path("proteins/MainChain_ALA_ALA.pdb"),
+            use_canonical_names=True,
+        )
 
         # Remove atom names from some residues, make others have duplicate atom names
         ace, ala1, ala2, nme = off_topology.hierarchy_iterator("residues")
@@ -1389,7 +1392,10 @@ class TestTopology:
         Test that to_openmm preserves atom names that are unique per-residue by default
         """
         # Create a topology from a capped dialanine
-        off_topology = Topology.from_pdb(get_data_file_path("proteins/MainChain_ALA_ALA.pdb"))
+        off_topology = Topology.from_pdb(
+            get_data_file_path("proteins/MainChain_ALA_ALA.pdb"),
+            use_canonical_names=True,
+        )
 
         # Remove atom names from some residues, make others have duplicate atom names
         ace, ala1, ala2, nme = off_topology.hierarchy_iterator("residues")
