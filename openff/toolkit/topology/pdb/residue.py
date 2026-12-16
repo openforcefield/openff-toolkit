@@ -1192,7 +1192,12 @@ class ResidueDefinition:
         that it also removes. Groups of leaving atoms that are not associated
         with any bond, which are only allowed in anonymous residues, may each
         independently be present or absent.
+
+        Leaving atoms without an element symbol are in every returned
+        ``_Linkages`` object's ``leavers`` attribute, as they are never actually
+        present in the substructure.
         """
+        elementless_leavers = frozenset(atom.name for atom in self.atoms if atom.leaving and atom.symbol == "")
         # (linking atom, leaving fragment) of each bond, or None if it can't form
         candidate_bonds: list[tuple[str, frozenset[str]] | None] = [
             (self._prior_bond_linking_atom, frozenset(self._prior_bond_leaving_atoms))
@@ -1231,6 +1236,8 @@ class ResidueDefinition:
                 ):
                     leavers = bond_leavers.union(*absent_fragments)
                     if any(linking_atom in leavers for linking_atom, _ in formed_bonds):
+                        continue
+                    if not elementless_leavers.issubset(leavers):
                         continue
                     combinations.append(
                         _Linkages(
@@ -1483,10 +1490,13 @@ class ResidueDefinition:
         """
         Construct graphs of all possible arrangements of matching atoms.
 
-        Yields one graph per element of :py:attr:`_linkage_combinations`, which is
-        stored as the graph's ``attrs``. Atoms in the graphs that are not a part
-        of the substructure, ie. non-physical "leaving" atoms, are represented
-        with element symbol ``""``.
+        Yields one graph per element of :py:attr:`_linkage_combinations`, which
+        is stored as the graph's ``attrs``. Atoms in the graphs that are not a
+        part of the substructure, ie. non-physical wildcard atoms, are
+        represented with element symbol ``""``. Note that this does not include
+        leaving atoms that are not present in the graph at all, as they are
+        removed to form a bond. Wildcard atoms that are not bonded to any
+        physical atoms are also left out.
         """
         for linkages in self._linkage_combinations:
             logger.debug(f"  Generating graph for {self.description}: {linkages}")

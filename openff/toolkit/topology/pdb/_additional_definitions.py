@@ -260,12 +260,14 @@ def _get_all_mappings(
         node_matcher=node_matcher,
         edge_matcher=edge_matcher,
         subgraph=True,
-        induced=True,
+        # Not induced, so bonds between two wildcard atoms (eg, in small rings)
+        # don't block a match. Extra bonds to non-wildcard atoms are still
+        # rejected by _has_valid_connectivity's neighbour count check.
+        induced=False,
     ):
         mapping = {k: v for (k, _), (v, _) in desymm_mapping.items()}
         if (
             _has_valid_connectivity(
-                data,
                 mapping,
                 n_pdb_neighbours_map,
                 n_resdef_neighbours_map,
@@ -278,35 +280,19 @@ def _get_all_mappings(
 
 
 def _has_valid_connectivity(
-    data: "PdbData",
     mapping: dict[int, AtomDefinition],
     n_pdb_neighbours_map: dict[int, int],
     n_resdef_neighbours_map: dict[AtomDefinition, int],
 ) -> bool:
     """
-    True if ``mapping`` could be valid chemical information for ``pdb_graph``.
+    Can ``mapping`` be valid chemical information based on connectivity?
 
-    "Valid" means all of the following must be true:
-
-    1. Any atom whose elemental symbol in ``resdef_graph`` is not the empty
-    string has the same number of neighbours in both graphs
-    2. Any atom whose elemental symbol in ``resdef_graph`` is not the empty
-    string has a name in the PDB file that is either the canonical name of the
-    atom definition or one of its synonyms.
-    3. All atoms have the same number of neighbours in the PDB graph as the
-    residue definition
-
+    "Valid" means that any atom in ``mapping` whose elemental symbol is not the
+    empty string has the same number of neighbours in the graphs implied by both
+    neighbours maps.
     """
     for pdb_idx, resdef_atom in mapping.items():
         if resdef_atom.symbol == "":
-            continue
-
-        if resdef_atom.symbol == "":
-            if data.name[pdb_idx] not in resdef_atom.names:
-                logger.debug(
-                    f"    MAPPING INVALID: invalid name {data.name[pdb_idx]} in PDB for {resdef_atom}",
-                )
-                return False
             continue
 
         n_resdef_neighbours = n_resdef_neighbours_map[resdef_atom]
