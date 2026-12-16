@@ -420,7 +420,7 @@ class PdbData:
         self.res_name[-1] = (
             line[17:20].strip() if self.strict or any(char.isspace() for char in line[17:21]) else line[17:21]
         )
-        self.chain_id[-1] = line[21].strip()
+        self.chain_id[-1] = line[21].strip() if line[21].strip() else " "
         self.res_seq[-1] = line[22:26].strip()
         self.i_code[-1] = line[26].strip() if line[26].strip() else " "
         self.x[-1] = float(line[30:38])
