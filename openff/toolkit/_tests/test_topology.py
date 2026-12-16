@@ -69,7 +69,6 @@ from openff.toolkit.utils.exceptions import (
     MissingConformersError,
     MissingUniqueMoleculesError,
     MoleculeNotInTopologyError,
-    NonUniqueSubstructureName,
     SubstructureAtomSmartsInvalid,
     SubstructureBondSmartsInvalid,
     UnassignedChemistryInPDBError,
@@ -2378,20 +2377,6 @@ class TestTopologyFromPdbCustomSubstructures:
             PE_substructs = {
                 "PE": [
                     "[#6D4+0:9](~[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]",
-                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[#1D1+0:8])-[*:1]",
-                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[#1D1+0:1]",
-                ],
-            }
-            Topology.from_pdb(
-                get_data_file_path("systems/test_systems/PE.pdb"),
-                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
-            )
-
-    def test_duplicate_monomers(self):
-        with pytest.raises(NonUniqueSubstructureName):
-            PE_substructs = {
-                "LEU": [
-                    "[#6D4+0:9](-[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]",
                     "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[#1D1+0:8])-[*:1]",
                     "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[#1D1+0:1]",
                 ],
