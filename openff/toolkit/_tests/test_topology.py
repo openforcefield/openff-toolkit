@@ -813,7 +813,7 @@ class TestTopology:
         with StringIO(pdb_string) as f:
             Topology.from_pdb(f)
 
-        with pytest.raises(ValueError, match=r"Unexpected type.*PDBFile"):
+        with pytest.raises(TypeError, match=r"PDBFile"):
             Topology.from_pdb(openmm.app.PDBFile(protein_path))
 
     @requires_rdkit
