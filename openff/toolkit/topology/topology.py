@@ -1677,9 +1677,6 @@ class Topology(Serializable):
         ``"residue_name"``
             The residue name
         ``"residue_number"``
-            The residue number, converted to an ``int``. If the residue number
-            cannot be converted to an ``int``, the residue index instead.
-        ``"res_seq"``
             The residue number as the string found in the PDB file
         ``"residue_index"``
             The residue index; the first residue has index ``0``, the second

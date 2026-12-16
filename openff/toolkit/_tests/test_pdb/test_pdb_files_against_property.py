@@ -1306,16 +1306,16 @@ class TestMultipleLinkagesOnSameAtom:
         )
 
         serial_to_atom = {atom.metadata["atom_serial"]: atom for atom in topology.atoms}
-        ytf_c = serial_to_atom[2929]
-        cys_sg = serial_to_atom[2284]
+        ytf_c = serial_to_atom["2929"]
+        cys_sg = serial_to_atom["2284"]
 
-        assert {atom.metadata["atom_serial"] for atom in ytf_c.bonded_atoms} == {
+        assert {int(atom.metadata["atom_serial"]) for atom in ytf_c.bonded_atoms} == {
             2923,  # YTF CA
             2930,  # YTF CX6
             2944,  # YTF H1
             9002,  # NMA N
         }
-        assert {atom.metadata["atom_serial"] for atom in cys_sg.bonded_atoms} == {
+        assert {int(atom.metadata["atom_serial"]) for atom in cys_sg.bonded_atoms} == {
             2283,  # CYS CB
             9009,  # CYS HG
         }

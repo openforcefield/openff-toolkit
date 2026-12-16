@@ -40,7 +40,6 @@ from openff.toolkit.topology.pdb._rdkit import EditableRdMol, RdAtom, RdMol
 from openff.toolkit.topology.pdb._utils import (
     __UNSET__,
     charge_int_or_none,
-    dec_hex,
     flatten,
     no_none_in_values,
     sort_tuple,
@@ -2026,7 +2025,7 @@ class PdbData:
         def format_atom(atom: RdAtom) -> str:
             return (
                 f"{atom.properties['chain_id']}:{atom.properties['residue_name']}"
-                + f"{atom.properties['res_seq']}.{atom.name}"
+                + f"{atom.properties['residue_number']}.{atom.name}"
                 + f" ({atom.symbol}, l{atom.properties['pdb_line_no']})"
             )
 
@@ -2079,15 +2078,9 @@ class PdbData:
             list(self.residue_indices)
             assert self.res_idx is not None, "Iterating over residue indices sets res_idx"
 
-        try:
-            res_number = dec_hex(self.res_seq[pdb_index])
-        except ValueError:
-            res_number = self.res_idx[pdb_index]
-
         return {
             "residue_name": self.res_name[pdb_index],
-            "residue_number": res_number,
-            "res_seq": self.res_seq[pdb_index],
+            "residue_number": self.res_seq[pdb_index],
             "residue_index": self.res_idx[pdb_index],
             "insertion_code": self.i_code[pdb_index],
             "chain_id": self.chain_id[pdb_index],

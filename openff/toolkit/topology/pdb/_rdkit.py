@@ -416,6 +416,7 @@ class RdAtom:
                 for k, v in self._atom.GetPropsAsDict(
                     includePrivate=False,
                     includeComputed=False,
+                    autoConvertStrings=False,
                 ).items()
             },
         )
