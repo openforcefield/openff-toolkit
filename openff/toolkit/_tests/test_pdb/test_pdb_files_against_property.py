@@ -770,7 +770,7 @@ def test_unknown_residue_gives_clear_error(tmp_ccd_cache: CcdCache):
         ValueError,
         check=check_err,
     ):
-        Topology.from_pdb(path, residue_library=tmp_ccd_cache)
+        Topology.from_pdb(path, residue_library=tmp_ccd_cache, _add_anon_water_and_ions=False)
 
 
 def test_unmatched_residues_give_clear_error(
@@ -811,6 +811,7 @@ def test_unmatched_residues_give_clear_error(
             residue_library={
                 "CYS": [cys_def_deprotonated_sidechain.replace(crosslink=None)],
             },
+            _add_anon_water_and_ions=False,
         )
 
 
@@ -1216,7 +1217,7 @@ def test_peptide_bonded_to_undefined_residues(
         return True
 
     with pytest.raises(PdbResidueMatchError, check=check_err):
-        Topology.from_pdb(path, residue_library=tmp_ccd_cache)
+        Topology.from_pdb(path, residue_library=tmp_ccd_cache, _add_anon_water_and_ions=False)
 
     top = Topology.from_pdb(
         path,
@@ -1224,6 +1225,7 @@ def test_peptide_bonded_to_undefined_residues(
         additional_definitions=[
             ResidueDefinition.anon_from_smiles_marked_leaving(smiles) for smiles in undefined_residue_smiles
         ],
+        _add_anon_water_and_ions=False,
     )
 
     top_mol = unwrap(top.molecules)
@@ -1331,7 +1333,11 @@ def test_conflicting_residue_definitions_give_clear_error():
     )
 
     with pytest.raises(PdbResidueMatchError) as excinfo:
-        Topology.from_pdb(path, residue_library={"CYS": [cysteine, alkoxide]})
+        Topology.from_pdb(
+            path,
+            residue_library={"CYS": [cysteine, alkoxide]},
+            _add_anon_water_and_ions=False,
+        )
 
     assert str(excinfo.value) == "\n".join(
         [

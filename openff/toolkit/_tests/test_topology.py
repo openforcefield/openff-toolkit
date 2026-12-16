@@ -48,6 +48,7 @@ from openff.toolkit.topology import (
     ValenceDict,
 )
 from openff.toolkit.topology._mm_molecule import _SimpleMolecule
+from openff.toolkit.topology.pdb.residue import ResidueDefinition
 from openff.toolkit.utils import (
     BASIC_CHEMINFORMATICS_TOOLKITS,
     OPENEYE_AVAILABLE,
@@ -879,7 +880,11 @@ class TestTopology:
 
     @requires_rdkit
     def test_from_pdb_additional_substructures(self):
-        """Test that the _additional_substructures arg is wired up correctly"""
+        """Test that the ``additional_definitions`` arg works with an old Molecule
+
+        The legacy _additional_substructures argument was removed in favour of
+        combining `ResidueDefinition.anon_from_molecule` with the new
+        ``additional_definitions`` argument. This tests that workflow."""
         with pytest.raises(UnassignedChemistryInPDBError):
             Topology.from_pdb(get_data_file_path("proteins/ace-ZZZ-gly-nme.pdb"))
 
@@ -898,7 +903,7 @@ class TestTopology:
 
         top = Topology.from_pdb(
             get_data_file_path("proteins/ace-ZZZ-gly-nme.pdb"),
-            _additional_substructures=[mol],
+            additional_definitions=[ResidueDefinition.anon_from_molecule(mol)],
         )
 
         expected_mol = Molecule.from_file(get_data_file_path("proteins/ace-ZZZ-gly-nme.sdf"))
@@ -2306,6 +2311,13 @@ class TestTopologyPositions:
 
 @requires_rdkit
 class TestTopologyFromPdbCustomSubstructures:
+    def additional_definitions_from_substructs(self, substructs: dict[str, list[str]]) -> list[ResidueDefinition]:
+        return [
+            ResidueDefinition._anon_from_smarts(smarts, description=name)
+            for name, smarts_list in (substructs or {}).items()
+            for smarts in smarts_list
+        ]
+
     def test_atomic_num_spec(self):
         with pytest.raises(SubstructureAtomSmartsInvalid):
             PE_substructs = {
@@ -2313,7 +2325,7 @@ class TestTopologyFromPdbCustomSubstructures:
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_monomer_connectivity(self):
@@ -2325,7 +2337,7 @@ class TestTopologyFromPdbCustomSubstructures:
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_formal_charge_spec(self):
@@ -2335,7 +2347,7 @@ class TestTopologyFromPdbCustomSubstructures:
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_bond_type_spec(self):
@@ -2347,7 +2359,7 @@ class TestTopologyFromPdbCustomSubstructures:
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_duplicate_monomers(self):
@@ -2359,7 +2371,7 @@ class TestTopologyFromPdbCustomSubstructures:
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_ambiguous_bond_info_check(self):
@@ -2372,7 +2384,7 @@ class TestTopologyFromPdbCustomSubstructures:
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_ambiguous_formal_charge_check(self):
@@ -2385,7 +2397,7 @@ class TestTopologyFromPdbCustomSubstructures:
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_successful_PE_loading(self):
@@ -2398,7 +2410,7 @@ class TestTopologyFromPdbCustomSubstructures:
         }
         Topology.from_pdb(
             get_data_file_path("systems/test_systems/PE.pdb"),
-            _custom_substructures=PE_substructs,
+            additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
         )
 
     def test_symmetrical_group_COO(self):

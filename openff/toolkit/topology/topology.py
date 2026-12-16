@@ -1555,17 +1555,16 @@ class Topology(Serializable):
     def from_pdb(
         cls,
         file_path: str | Path | TextIO,
+        unique_molecules: Iterable[Molecule] | None = None,
+        *,
         residue_library: Mapping[
             str,
             Collection[ResidueDefinition],
         ] = STD_CCD_CACHE,
         additional_definitions: Collection[ResidueDefinition] = [],
-        unique_molecules: Iterable[Molecule] | None = None,
         format: Literal["PDB", "CIF", None] = None,
         use_canonical_names: bool = False,
-        toolkit_registry: TKR = GLOBAL_TOOLKIT_REGISTRY,
-        _custom_substructures: dict[str, list[str]] | None = None,
-        _additional_substructures: Iterable[Molecule] | None = None,
+        _add_anon_water_and_ions: bool = True,
     ):
         """
         Load a PDB file into an OpenFF ``Topology``.
@@ -1573,10 +1572,8 @@ class Topology(Serializable):
         This function requires all hydrogens (and all other atoms) to be present
         in the PDB file, and that atom and residue names are consistent with the
         ``residue_library`` or otherwise identified by the
-        ``additional_definitions`` argument or the deprecated
-        ``unique_molecules``, ``_custom_substructures``, and
-        ``_additional_substructures`` arguments. In return, it provides full
-        chemical information on the entire PDB file.
+        ``additional_definitions`` or ``unique_molecules`` arguments. In return,
+        it provides full chemical information on the entire PDB file.
 
         .. warning::
             Molecules in the resulting Topology will adopt
@@ -1614,6 +1611,10 @@ class Topology(Serializable):
         ----------
         file_path
             The path to the PDB file or the PDB file as a file-like object.
+        unique_molecules
+            **DEPRECATED:** Use ``additional_definitions`` instead. OpenFF
+            Molecule objects corresponding to the molecules in the input
+            PDB.
         residue_library
             The library of residues to identify the atoms in the PDB file by. By
             default, a patched version of the CCD. Chemistry is identified by
@@ -1629,14 +1630,13 @@ class Topology(Serializable):
             to detect chemistry.
 
             This argument covers the use cases of and is preferred to the
-            deprecated ``unique_molecules``, ``_custom_substructures``, and
-            ``_additional_substructures`` arguments. To use this argument with
+            deprecated ``unique_molecules`` argument. To use this argument with
             OpenFF ``Molecule`` objects or SMILES strings, see the
             ``ResidueDefinition.from_*`` class methods.
-        unique_molecules
-            **DEPRECATED:** Use ``additional_definitions`` instead. OpenFF
-            Molecule objects corresponding to the molecules in the input
-            PDB.
+
+            Anonymous residue definitions are added to this argument for some
+            monatomic ions and water unless the ``_add_anon_water_and_ions``
+            argument is set to ``False``.
         format
             The file format the file is encoded in. `"PDB"` expects a standard
             PDB file. `"CIF"` expects a PDBx/mmCIF file. Omitting the argument
@@ -1645,19 +1645,10 @@ class Topology(Serializable):
         use_canonical_names
             If ``True``, atom names in the PDB file will be replaced by the
             canonical name for the same atom from the residue library.
-        toolkit_registry
-            **DEPRECAT#ED:** This argument does nothing and will be removed in a
-            future version of the Toolkit.
-        _custom_substructures: dict[str, list[str]], Default = {}
-            **DEPRECATED:** Use ``additional_definitions`` instead. Experimental
-            and unstable. Dictionary where keys are the names of new
-            substructures (cannot overlap with existing amino acid names) and
-            the values are the new substructure entries that follow the same
-            format as those used in the amino acid substructure library
-        _additional_substructures
-            **DEPRECATED:** Use ``additional_definitions`` instead. Experimental
-            and unstable. Molecule with ``atom.metadata["substructure_atom"]``
-            set to ``True`` or ``False`` for all atoms.
+        _add_anon_water_and_ions
+            Experimental and subject to change. If ``True``, appends anonymous
+            definitions for the monatomic ions Li⁺, Na⁺, K⁺, Rb⁺, Cs⁺, F⁻, Cl⁻,
+            Br⁻, and I⁻ as well as xenon and water to ``additional_definitions``.
 
         Notes
         -----
@@ -1775,15 +1766,16 @@ class Topology(Serializable):
         else:
             data = PdbData.from_file(file_path, format=format)  # pyright: ignore[reportArgumentType]
 
+        water_and_ions_smiles = (
+            ("[Li+]", "[Na+]", "[K+]", "[Rb+]", "[Cs+]", "[F-]", "[Cl-]", "[Br-]", "[I-]", "[Xe]", "[OH2]")
+            if _add_anon_water_and_ions
+            else ()
+        )
+
         all_additional_definitions = [
             *additional_definitions,
             *(ResidueDefinition.anon_from_molecule(mol) for mol in unique_molecules or []),
-            *(ResidueDefinition.anon_from_molecule(mol) for mol in _additional_substructures or []),
-            *(
-                ResidueDefinition._anon_from_smarts(smarts)
-                for _name, smarts_list in (_custom_substructures or {}).items()
-                for smarts in smarts_list
-            ),
+            *(ResidueDefinition.anon_from_smiles(smiles) for smiles in water_and_ions_smiles),
         ]
 
         matches = data.get_successful_matches(

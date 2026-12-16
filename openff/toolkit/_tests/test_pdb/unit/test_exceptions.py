@@ -217,7 +217,11 @@ def test_report_2b0f_crosslink_and_linking_bond_on_same_atom(
     # definition
     with open(get_test_data_path("2B0F_ytf_nma.pdb")) as file:
         with pytest.raises(PdbResidueMatchError) as excinfo:
-            Topology.from_pdb(file, residue_library=ytf_carboxy_crosslink_library)
+            Topology.from_pdb(
+                file,
+                residue_library=ytf_carboxy_crosslink_library,
+                _add_anon_water_and_ions=False,
+            )
 
     assert str(excinfo.value) == "\n".join(
         [
@@ -279,7 +283,11 @@ def test_report_vicinal_disulfide_with_partial_leaving_fragment(
     )
 
     with pytest.raises(PdbResidueMatchError) as excinfo:
-        Topology.from_pdb(io.StringIO(pdb), residue_library=tmp_ccd_cache)
+        Topology.from_pdb(
+            io.StringIO(pdb),
+            residue_library=tmp_ccd_cache,
+            _add_anon_water_and_ions=False,
+        )
 
     assert str(excinfo.value) == "\n".join(
         [
