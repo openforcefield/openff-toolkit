@@ -12,6 +12,8 @@ dependencies:
     - docutils
     - sphinx-notfound-page
     - sphinx=6
+    - jupytext
+    - sphinx-hoverxref
     # conda build dependencies
     - python =3.12
     - setuptools
@@ -28,7 +30,7 @@ dependencies:
     - python-constraint2
     - mdtraj
     - qcportal
-    - nglview
+    - nglview ==3.0.8
     # Serialization: Should these be optional?
     - toml
     - bson
