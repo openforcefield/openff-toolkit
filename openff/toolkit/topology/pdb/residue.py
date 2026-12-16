@@ -523,6 +523,17 @@ class ResidueDefinition:
         if crosslink is not None:
             linking_atom_names.add(crosslink.atom1)
 
+        # Support the old `substructure_atom` way of specifying leaving atoms
+        # when it's specified for all atoms and not contradicted by `leaving_atom`
+        if all(atom.metadata.get("substructure_atom") in (True, False) for atom in molecule.atoms) and all(
+            atom.metadata["substructure_atom"] == (not atom.metadata["leaving_atom"])
+            for atom in molecule.atoms
+            if "leaving_atom" in atom.metadata
+        ):
+            use_substructure_atom_metadata = True
+        else:
+            use_substructure_atom_metadata = False
+
         extra_index = molecule.n_atoms
         used_linking_atom_names: set[str] = set()
         atoms: list[AtomDefinition] = []
@@ -548,7 +559,11 @@ class ResidueDefinition:
                     name=name,
                     synonyms=(),
                     symbol=atom.symbol,
-                    leaving=bool(atom.metadata.get("leaving_atom")),
+                    leaving=(
+                        not bool(atom.metadata.get("substructure_atom"))
+                        if use_substructure_atom_metadata
+                        else bool(atom.metadata.get("leaving_atom"))
+                    ),
                     charge=atom.formal_charge.m_as(unit.elementary_charge),  # pyright: ignore[reportArgumentType]
                     stereo=atom.stereochemistry,
                     aromatic=atom.is_aromatic,
@@ -647,6 +662,17 @@ class ResidueDefinition:
             else:
                 description = ""
 
+        # Support the old `substructure_atom` way of specifying leaving atoms
+        # when it's specified for all atoms and not contradicted by `leaving_atom`
+        if all(atom.metadata.get("substructure_atom") in (True, False) for atom in molecule.atoms) and all(
+            atom.metadata["substructure_atom"] == (not atom.metadata["leaving_atom"])
+            for atom in molecule.atoms
+            if "leaving_atom" in atom.metadata
+        ):
+            use_substructure_atom_metadata = True
+        else:
+            use_substructure_atom_metadata = False
+
         atoms: list[AtomDefinition] = []
         for atom in molecule.atoms:
             synonyms_str = str(atom.metadata.get("synonyms", ""))
@@ -655,7 +681,11 @@ class ResidueDefinition:
                     name=atom.name,
                     synonyms=tuple(synonyms_str.split()),
                     symbol=atom.symbol,
-                    leaving=bool(atom.metadata.get("leaving_atom")),
+                    leaving=(
+                        not bool(atom.metadata.get("substructure_atom"))
+                        if use_substructure_atom_metadata
+                        else bool(atom.metadata.get("leaving_atom"))
+                    ),
                     charge=atom.formal_charge.m_as(unit.elementary_charge),  # pyright: ignore[reportArgumentType]
                     stereo=atom.stereochemistry,
                     aromatic=atom.is_aromatic,
