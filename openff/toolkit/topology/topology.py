@@ -38,16 +38,6 @@ from openff.toolkit.topology._mm_molecule import (
     _SimpleMolecule,
 )
 from openff.toolkit.topology.molecule import FrozenMolecule, HierarchyElement
-from openff.toolkit.topology.pdb._matching import SuccessfulMatch
-from openff.toolkit.topology.pdb._pdb_data import PdbData
-from openff.toolkit.topology.pdb._std_ccd_cache import STD_CCD_CACHE
-from openff.toolkit.topology.pdb._utils import (
-    coerce_or_leave,
-    cryst_to_box_vectors,
-    sort_tuple,
-)
-from openff.toolkit.topology.pdb.exceptions import PabloError
-from openff.toolkit.topology.pdb.residue import ResidueDefinition
 from openff.toolkit.utils import quantity_to_string, string_to_quantity
 from openff.toolkit.utils.constants import (
     ALLOWED_AROMATICITY_MODELS,
@@ -81,7 +71,11 @@ if TYPE_CHECKING:
     from openmm.unit import Quantity as OMMQuantity
 
     from openff.toolkit.topology.molecule import Atom, Bond
+    from openff.toolkit.topology.pdb._matching import SuccessfulMatch
+    from openff.toolkit.topology.pdb._pdb_data import PdbData
+    from openff.toolkit.topology.pdb.residue import ResidueDefinition
     from openff.toolkit.utils import ToolkitRegistry, ToolkitWrapper
+
 
 type TKR = ToolkitRegistry | ToolkitWrapper
 type AtomLike = "Atom" | "_SimpleAtom"
@@ -1552,6 +1546,7 @@ class Topology(Serializable):
     @requires_package("openmm")
     @requires_package("gemmi")
     @requires_package("rustworkx")
+    @requires_package("rdkit")
     def from_pdb(
         cls,
         file_path: str | Path | TextIO,
@@ -1559,9 +1554,10 @@ class Topology(Serializable):
         *,
         residue_library: Mapping[
             str,
-            Collection[ResidueDefinition],
-        ] = STD_CCD_CACHE,
-        additional_definitions: Collection[ResidueDefinition] = [],
+            Collection["ResidueDefinition"],
+        ]
+        | None = None,
+        additional_definitions: Collection["ResidueDefinition"] = [],
         format: Literal["PDB", "CIF", None] = None,
         use_canonical_names: bool = False,
         _add_anon_water_and_ions: bool = True,
@@ -1757,6 +1753,13 @@ class Topology(Serializable):
         ...      additional_definitions=[polyethylene_residue_definition],
         ...  )
         """  # noqa: E501
+        from openff.toolkit.topology.pdb._pdb_data import PdbData
+        from openff.toolkit.topology.pdb._std_ccd_cache import STD_CCD_CACHE
+        from openff.toolkit.topology.pdb.residue import ResidueDefinition
+
+        if residue_library is None:
+            residue_library = STD_CCD_CACHE
+
         if hasattr(file_path, "readlines"):
             if format is None and hasattr(file_path, "filename"):
                 format = Path(file_path.filename).suffix[1:].upper()  # pyright: ignore[reportAssignmentType, reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownArgumentType]
@@ -2584,8 +2587,8 @@ class Topology(Serializable):
 
 
 def _build_topology(
-    matches: Iterable[SuccessfulMatch],
-    data: PdbData,
+    matches: Iterable["SuccessfulMatch"],
+    data: "PdbData",
     *,
     use_canonical_names: bool,
 ) -> Topology:
@@ -2624,7 +2627,13 @@ def _build_topology(
     return topology
 
 
-def _check_all_conects(topology: Topology, data: PdbData):
+def _check_all_conects(topology: Topology, data: "PdbData"):
+    from openff.toolkit.topology.pdb._utils import (
+        coerce_or_leave,
+        sort_tuple,
+    )
+    from openff.toolkit.topology.pdb.exceptions import PabloError
+
     all_bonds: set[tuple[int, int]] = {
         sort_tuple((bond.atom1.metadata["pdb_index"], bond.atom2.metadata["pdb_index"]))  # pyright: ignore[reportAssignmentType]
         for bond in topology.bonds
@@ -2642,22 +2651,26 @@ def _check_all_conects(topology: Topology, data: PdbData):
     if not conect_bonds.issubset(all_bonds):
         unknown_conects = conect_bonds.difference(all_bonds)
         raise PabloError(
-            f"{len(unknown_conects)} bonds in CONECT records were not assigned chemical information:",
-            sorted(
-                {
-                    sort_tuple(
-                        (
-                            coerce_or_leave(data.serial[a], int),
-                            coerce_or_leave(data.serial[b], int),
-                        ),
-                    )
-                    for a, b in unknown_conects
-                },
+            f"{len(unknown_conects)} bonds in CONECT records were not assigned chemical information:"
+            + str(
+                sorted(
+                    {
+                        sort_tuple(
+                            (
+                                coerce_or_leave(data.serial[a], int),
+                                coerce_or_leave(data.serial[b], int),
+                            ),
+                        )
+                        for a, b in unknown_conects
+                    },
+                )
             ),
         )
 
 
-def _set_box_vectors_from_pdb_convention(topology: Topology, data: PdbData):
+def _set_box_vectors_from_pdb_convention(topology: Topology, data: "PdbData"):
+    from openff.toolkit.topology.pdb._utils import cryst_to_box_vectors
+
     if (
         data.cryst1_a is not None
         and data.cryst1_b is not None
