@@ -6,6 +6,8 @@ __all__ = [
     "MissingAtomError",
     "PabloError",
     "PdbResidueMatchError",
+    "ResidueAtomSmartsInvalidError",
+    "ResidueBondSmartsInvalidError",
     "ResidueValidationError",
     "UnknownOrAmbiguousSerialInConectError",
 ]
@@ -14,7 +16,11 @@ __all__ = [
 from collections.abc import Collection
 
 from openff.toolkit.utils.exceptions import (
+    AmbiguousAtomChemicalAssignment,
+    AmbiguousBondChemicalAssignment,
     OpenFFToolkitException,
+    SubstructureAtomSmartsInvalid,
+    SubstructureBondSmartsInvalid,
     UnassignedChemistryInPDBError,
 )
 
@@ -35,6 +41,14 @@ class ResidueValidationError(PabloError):
     """A newly created ``ResidueDefinition`` is invalid."""
 
     pass
+
+
+class ResidueAtomSmartsInvalidError(PabloError, SubstructureAtomSmartsInvalid):
+    """An atom is invalid while generating a ResidueDefinition from a SMARTS."""
+
+
+class ResidueBondSmartsInvalidError(PabloError, SubstructureBondSmartsInvalid):
+    """An bond is invalid while generating a ResidueDefinition from a SMARTS."""
 
 
 class PdbResidueMatchError(UnassignedChemistryInPDBError, PabloError):
@@ -61,7 +75,7 @@ class UnknownOrAmbiguousSerialInConectError(PabloError):
         super().__init__(msg)
 
 
-class AmbiguousMatchError(PabloError):
+class AmbiguousMatchError(PabloError, AmbiguousAtomChemicalAssignment, AmbiguousBondChemicalAssignment):
     """Two matches disagree where they overlap.
 
     This error is raised if a residue definition can be mapped via
@@ -71,6 +85,7 @@ class AmbiguousMatchError(PabloError):
 
     def __init__(self, reasons: list[str]):
         self.reasons = reasons
-        super().__init__(
+        PabloError.__init__(
+            self,
             f"resdef does not unambiguously map: {''.join(f'\n  {reason}' for reason in reasons)}",
         )

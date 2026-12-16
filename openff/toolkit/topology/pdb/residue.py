@@ -15,10 +15,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Self, TextIO
 
 from openff.units import elements, unit
+from rdkit.Chem import MolToSmarts
 
 from openff.toolkit.topology import Molecule
 from openff.toolkit.topology.pdb._graph import Graph
-from openff.toolkit.topology.pdb._rdkit import PERIODIC_TABLE, RdSmarts
+from openff.toolkit.topology.pdb._rdkit import ORDER_TO_BOND_TYPE, PERIODIC_TABLE, RdSmarts
 from openff.toolkit.topology.pdb._utils import (
     __UNSET__,
     draw_molecule,
@@ -27,7 +28,12 @@ from openff.toolkit.topology.pdb._utils import (
     sort_tuple,
     unwrap,
 )
-from openff.toolkit.topology.pdb.exceptions import PabloError, ResidueValidationError
+from openff.toolkit.topology.pdb.exceptions import (
+    PabloError,
+    ResidueAtomSmartsInvalidError,
+    ResidueBondSmartsInvalidError,
+    ResidueValidationError,
+)
 from openff.toolkit.utils import RDKitToolkitWrapper
 
 if TYPE_CHECKING:
@@ -1814,10 +1820,28 @@ class ResidueDefinition:
     def _anon_from_smarts(cls, smarts: str, *, description: str = "") -> Self:
         rdsmarts = RdSmarts(smarts)
         atoms: list[AtomDefinition] = []
-        atom_degrees: list[int | None] = []
+        atom_leftover_degrees: list[int | None] = []
         atom_available_valences: list[list[int]] = []
+
+        def invalid_atom_smarts_exception(i: int, reason: str) -> ResidueAtomSmartsInvalidError:
+            return ResidueAtomSmartsInvalidError(
+                description,
+                rdsmarts.atom(i)._atom.GetSmarts(),
+                MolToSmarts(rdsmarts._mol),
+                reason,
+            )
+
         for i, atom in enumerate(rdsmarts.atoms):
             assert i == atom.index
+
+            # Enforce that elements are specified uniquely with atomic number,
+            # not degenerately or by elemental symbol. Disambiguates `[HD1+0]`
+            atom_smarts = atom._atom.GetSmarts()
+            if "#" not in atom_smarts and "*" not in atom_smarts:
+                raise invalid_atom_smarts_exception(
+                    i,
+                    "elements must be specified by atomic number (#<n>), and wildcards by *",
+                )
 
             # Leaving atoms can have a stand-in charge of 0, but non-leaving
             # atoms must have explicit charge
@@ -1827,7 +1851,10 @@ class ResidueDefinition:
                 if atom.symbol is None:
                     formal_charge = 0
                 else:
-                    raise e
+                    raise invalid_atom_smarts_exception(
+                        i,
+                        "Unambiguous charge primitive (+ or -) required on atom",
+                    ) from e
 
             atoms.append(
                 AtomDefinition.with_defaults(
@@ -1837,15 +1864,20 @@ class ResidueDefinition:
                     leaving=True if atom.symbol is None else False,
                 ),
             )
-            atom_degrees.append(atom.degree)
+            atom_leftover_degrees.append(atom.degree)
 
             available_valences: list[int] = []
             if atom.symbol is not None:
-                available_valences.extend(PERIODIC_TABLE.GetValenceList(atom.symbol))
+                available_valences.extend(_charge_corrected_valences(atom.symbol, atom.formal_charge))
             atom_available_valences.append(available_valences)
         bonds: list[BondDefinition] = []
         for bond in rdsmarts.bonds:
-            assert bond.order == int(bond.order), "non-integral bond order"
+            if bond.order != int(bond.order) or bond.order == 0.0:
+                raise ResidueBondSmartsInvalidError(
+                    description,
+                    bond._bond,
+                    [str(bond_type) for bond_type in ORDER_TO_BOND_TYPE.values()],
+                )
             atom1_idx = bond.begin_atom.index
             atom2_idx = bond.end_atom.index
             bonds.append(
@@ -1857,32 +1889,54 @@ class ResidueDefinition:
             )
 
             for i in (atom1_idx, atom2_idx):
-                degree = atom_degrees[i]
-                if degree is not None:
-                    degree -= 1
-                atom_degrees[i] = degree
+                leftover_degree = atom_leftover_degrees[i]
+                if leftover_degree is not None:
+                    leftover_degree -= 1
+                atom_leftover_degrees[i] = leftover_degree
                 atom_available_valences[i] = [j - int(bond.order) for j in atom_available_valences[i]]
         # Now add more dummy atoms to fill out degrees
-        for atom, degree, available_valences in zip(
-            atoms,
-            atom_degrees,
-            atom_available_valences,
+        for i, (atom, leftover_degree, available_valences) in enumerate(
+            zip(
+                atoms,
+                atom_leftover_degrees,
+                atom_available_valences,
+            ),
         ):
-            if atom.leaving or degree == 0:
+            if atom.leaving:
                 continue
-            if degree is None:
-                raise PabloError("Undefined degree not supported")
-            available_valence: int = unwrap(
-                (v for v in available_valences if v >= degree),
-                f"Cannot uniquely satisfy valence from among {available_valences} for atom with degree {degree}",
-            )
+            if leftover_degree is None:
+                raise invalid_atom_smarts_exception(i, "Atom must have a defined degree (D primitive)")
+            if leftover_degree < 0:
+                raise invalid_atom_smarts_exception(
+                    i,
+                    f"Atom has {-leftover_degree} more bonds than permitted by its degree (D primitive)",
+                )
+            if leftover_degree == 0:
+                if 0 not in available_valences:
+                    raise invalid_atom_smarts_exception(
+                        i,
+                        "Atom can form no more bonds but has an invalid valence",
+                    )
+                continue
 
-            dummy_bond_orders = [available_valence // degree] * degree
+            acceptable_valences = [v for v in available_valences if v >= leftover_degree]
+            if len(acceptable_valences) != 1:
+                raise invalid_atom_smarts_exception(
+                    i,
+                    "Cannot uniquely satisfy valence for atom from among "
+                    + f"{available_valences} in {leftover_degree} bonds",
+                )
+            available_valence = acceptable_valences[0]
+
+            dummy_bond_orders = [available_valence // leftover_degree] * leftover_degree
             if available_valence == sum(dummy_bond_orders) + 1:
                 dummy_bond_orders[0] += 1
-            else:
-                raise PabloError(
-                    f"Cannot uniquely satisfy valence from among {available_valences} for atom with degree {degree}",
+
+            if available_valence != sum(dummy_bond_orders):
+                raise invalid_atom_smarts_exception(
+                    i,
+                    "Cannot uniquely satisfy valence for atom from among "
+                    + f"{available_valences} in {leftover_degree} bonds",
                 )
 
             for order in dummy_bond_orders:
@@ -1912,3 +1966,51 @@ class ResidueDefinition:
             bonds=tuple(bonds),
             virtual_sites=(),
         )
+
+
+_VALENCE_SUPPORTED_ELEMENTS: frozenset[str] = frozenset(
+    {"H", "B", "C", "N", "O", "F", "Si", "P", "S", "Cl", "Se", "Br", "I", "Xe"},
+)
+"""Elements whose valences can be inferred; metals in particular are excluded"""
+
+_VALENCE_SUPPORTED_ALKALI_METALS: frozenset[str] = frozenset({"Li", "Na", "K", "Rb", "Cs"})
+"""Alkali metals supported only as free +1 ions, as parametrized in Sage"""
+
+
+def _charge_corrected_valences(symbol: str, formal_charge: int) -> list[int]:
+    """
+    The valences an atom of ``symbol`` with ``formal_charge`` may have.
+
+    Charged atoms are given the valences of the isoelectronic neutral element
+    (atomic number minus charge), so N+ behaves like C and O- like F. Hydrogen
+    is special-cased: a charged hydrogen (a bare proton or a hydride) forms no
+    bonds. Iodide is likewise a free ion, even though isoelectronic Xe can
+    form bonds. Alkali metals are supported only as free +1 ions, which form
+    no bonds.
+
+    Raises
+    ------
+    PabloError
+        If valences cannot be inferred for ``symbol``, if an alkali metal is
+        not a +1 ion, or if the isoelectronic element does not exist.
+    """
+    if symbol in _VALENCE_SUPPORTED_ALKALI_METALS:
+        if formal_charge != 1:
+            raise PabloError(f"{symbol} is only supported as a free +1 ion")
+        return [0]
+    if symbol not in _VALENCE_SUPPORTED_ELEMENTS:
+        raise PabloError(
+            f"valences cannot be inferred for {symbol}; supported elements are"
+            + f" {', '.join(sorted(_VALENCE_SUPPORTED_ELEMENTS))}, and"
+            + f" {', '.join(sorted(_VALENCE_SUPPORTED_ALKALI_METALS))} as +1 ions",
+        )
+    if symbol == "H":
+        return [1] if formal_charge == 0 else [0]
+    if symbol == "I" and formal_charge == -1:
+        # Isoelectronic Xe can form bonds, but iodide is a free ion
+        return [0]
+
+    isoelectronic_number = PERIODIC_TABLE.GetAtomicNumber(symbol) - formal_charge
+    if not 1 <= isoelectronic_number <= 118:
+        raise PabloError(f"charge {formal_charge:+} is not possible for {symbol}")
+    return list(PERIODIC_TABLE.GetValenceList(isoelectronic_number))
