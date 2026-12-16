@@ -766,3 +766,7 @@ class AmbiguousBondChemicalAssignment(OpenFFToolkitException):
 
 class BadMoleculeAssumptionError(OpenFFToolkitException):
     """Exception raised when a molecule violates assumptions made by the OpenFF Toolkit's implementation"""
+
+
+class RemovedAPIPointError(OpenFFToolkitException):
+    """Exception raised when a removed API point is used"""

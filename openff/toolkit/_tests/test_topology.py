@@ -1791,7 +1791,7 @@ class TestTopologyHierarchyIterators:
         protein_path = get_data_file_path("proteins/ace-ala-nh2.pdb")
 
         topology = Topology.from_pdb(protein_path)
-        molecule = Molecule.from_polymer_pdb(protein_path)
+        molecule = topology.molecule(0)
 
         assert hasattr(topology, "residues")
 
