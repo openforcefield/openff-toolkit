@@ -6,6 +6,7 @@ Tests for Topology
 import itertools
 import re
 import tempfile
+import warnings
 from collections import defaultdict
 from copy import deepcopy
 from io import StringIO
@@ -70,7 +71,6 @@ from openff.toolkit.utils.exceptions import (
     MissingUniqueMoleculesError,
     MoleculeNotInTopologyError,
     NonUniqueSubstructureName,
-    PDBMoleculeHasNoncontiguousAtomIndicesError,
     SubstructureAtomSmartsInvalid,
     SubstructureBondSmartsInvalid,
     UnassignedChemistryInPDBError,
@@ -912,17 +912,24 @@ class TestTopology:
     @requires_rdkit
     def test_from_pdb_molecule_atom_ordering_noncontiguous(self):
         """
-        Test that from_pdb correctly raises an error when the PDB atom ordering has atoms
+        Test that from_pdb correctly warns when the PDB atom ordering has atoms
         in the same molecule on noncontiguous lines.
         See https://github.com/openforcefield/openff-toolkit/issues/2093
         """
-        with pytest.raises(
-            PDBMoleculeHasNoncontiguousAtomIndicesError, match="Atom indices 23 and 48 are in molecule 0"
-        ):
-            Topology.from_pdb(get_data_file_path("proteins/split_chain.pdb"))
+        with pytest.warns(UserWarning, match="atom ordering that cannot be represented"):
+            top = Topology.from_pdb(get_data_file_path("proteins/split_chain.pdb"))
+
+        # Check for sanity by ensuring that no bonds have unreasonable geometry
+        # as the PDB file is automatically reordered
+        for mol in top.molecules:
+            for bond in mol.bonds:
+                length = np.linalg.norm(mol.conformers[0][bond.atom1_index] - mol.conformers[0][bond.atom2_index])
+                assert 0.4 < length.m_as(unit.angstrom) < 2.5
 
         # Ensure that following the prior error message's advice and naively reordering the PDB lines works
-        top = Topology.from_pdb(get_data_file_path("proteins/split_chain_reordered.pdb"))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            top = Topology.from_pdb(get_data_file_path("proteins/split_chain_reordered.pdb"))
 
         # Check for sanity by ensuring that no bonds have unreasonable geometry
         for mol in top.molecules:

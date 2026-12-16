@@ -71,4 +71,6 @@ ATOM     68 1HH3 NME B   3      14.093  18.556   0.913  1.00  0.00      B    H
 ATOM     69 2HH3 NME B   3      12.874  18.289   2.152  1.00  0.00      B    H
 ATOM     70 3HH3 NME B   3      14.226  17.176   1.993  1.00  0.00      B    H
 TER
+CONECT   12   60
+CONECT   60   12
 END
