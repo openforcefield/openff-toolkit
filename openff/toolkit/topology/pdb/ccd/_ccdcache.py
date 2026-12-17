@@ -486,12 +486,12 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
         ... ])
 
         Add protonation variants of a residue by specifying acidic and basic
-        atoms.
+        atoms of a residue downloaded from the CCD.
 
         >>> from openff.toolkit.topology.pdb import STD_CCD_CACHE, ResidueDefinition
         >>>
         >>> # Get the GABA (γ-amino butanoic acid) residue definition from CCD
-        >>> gaba_resdef = STD_CCD_CACHE["ABU"][0]
+        >>> gaba_resdef = STD_CCD_CACHE.get_from_ccd("ABU")[0]
         >>>
         >>> # Generate the variants and add them to a new cache
         >>> my_ccd_cache = STD_CCD_CACHE.with_({
