@@ -13,7 +13,6 @@ dependencies:
     - sphinx-notfound-page
     - sphinx=6
     - jupytext
-    - sphinx-hoverxref
     # conda build dependencies
     - python =3.12
     - setuptools
@@ -41,3 +40,5 @@ dependencies:
     # Theme
     - pip:
         - git+https://github.com/openforcefield/openff-sphinx-theme.git@main
+        - sphinx-hoverxref
+        - sphinx-paramlinks
