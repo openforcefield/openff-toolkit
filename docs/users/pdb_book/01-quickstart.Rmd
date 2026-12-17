@@ -45,7 +45,7 @@ this fresh-from-the-PDB file issues a warning.
 
 ## Non-standard ligands
 
-Non-standard molecules can be loaded by providing the chemical information that Pablo doesn't know about. This works regardless of what the atoms in the molecule are named or what residues they're in, as long as they have CONECT records and elements. `5ap1_nosol.pdb`, for instance, includes a non-standard ligand, and so needs a little extra help:
+Non-standard molecules can be loaded by providing the chemical information that Pablo doesn't know about. This works regardless of what the atoms in the molecule are named or what residues they're in, as long as they have CONECT records and elements. `5ap1_prepared.pdb`, for instance, includes a non-standard ligand, and so needs a little extra help:
 
 ```{python}
 from openff.toolkit.topology.pdb import ResidueDefinition
@@ -85,7 +85,7 @@ from openff.toolkit.topology.pdb import STD_CCD_CACHE
 }
 ```
 
-Note that since we only provide suport of CCD-compliant atom/residue names, some naming conventions in common use are not supported out of the box. Pablo's modular design and replaceable residue library makes it easy to write (and distribute!) your own residue library for alternative naming schemes such as Amber's.
+Note that since we only provide support of CCD-compliant atom/residue names, some naming conventions in common use are not supported out of the box. Pablo's modular design and replaceable residue library makes it easy to write (and distribute!) your own residue library for alternative naming schemes such as Amber's.
 
 
 [`Topology.from_pdb`]: openff.toolkit.topology.Topology.from_pdb

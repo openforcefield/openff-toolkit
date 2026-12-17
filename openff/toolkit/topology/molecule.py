@@ -3881,8 +3881,7 @@ class FrozenMolecule(Serializable):
                 elif file_format == "PDB" and RDKitToolkitWrapper.is_available():
                     msg += (
                         "RDKit can not safely read PDBs on their own. Information about bond order and aromaticity "
-                        "is likely to be lost. PDBs can be used along with a valid smiles string with RDKit using "
-                        "the constructor Molecule.from_pdb_and_smiles(file_path, smiles)"
+                        "is likely to be lost. PDBs can be loaded using Topology.from_pdb(file_path)"
                     )
 
                 raise NotImplementedError(msg)
@@ -3896,10 +3895,7 @@ class FrozenMolecule(Serializable):
                     f"formats for this toolkit are {toolkit.toolkit_file_read_formats}."
                 )
                 if toolkit.toolkit_name == "The RDKit" and file_format == "PDB":
-                    msg += (
-                        "RDKit can however read PDBs with a valid smiles string using the "
-                        "Molecule.from_pdb_and_smiles(file_path, smiles) constructor"
-                    )
+                    msg += "PDBs can be loaded using Topology.from_pdb(file_path)"
                 raise NotImplementedError(msg)
         else:
             raise InvalidToolkitRegistryError(
@@ -3937,7 +3933,8 @@ class FrozenMolecule(Serializable):
     def from_polymer_pdb(cls, *args, **kwargs):
         """REMOVED: Use ``Topology.from_pdb`` instead
 
-        >>> Topology.from_pdb(file_path)
+        >>> from openff.toolkit import Topology
+        >>> molecule = Topology.from_pdb("openff/toolkit/data/pdb_tests/1UAO.pdb").molecule(0)
         """
         raise RemovedAPIPointError("REMOVED: Use Topology.from_pdb(file_path).molecule(0) instead")
 
@@ -4641,15 +4638,18 @@ class FrozenMolecule(Serializable):
     def from_pdb_and_smiles(cls, *args, **kwargs):
         """REMOVED: Use ``Topology.from_pdb`` instead
 
-        >>> Topology.from_pdb(
-        ...     file_path,
+        >>> from openff.toolkit import Topology
+        >>> from openff.toolkit.topology.pdb import ResidueDefinition
+        >>> smiles = ["CCCCO"]
+        >>> molecule = Topology.from_pdb(
+        ...     "openff/toolkit/data/pdb_tests/two_butanols.pdb",
         ...     additional_definitions=[ResidueDefinition.anon_from_smiles(s) for s in smiles]
         ... ).molecule(0)
         """
         raise RemovedAPIPointError(
             "REMOVED: Use Topology.from_pdb instead as follows:\n"
             + "Topology.from_pdb(\n"
-            + "    file_path,\n"
+            + "    <file_path>,\n"
             + "    additional_definitions=[ResidueDefinition.anon_from_smiles(s) for s in smiles]\n"
             + ").molecule(0)\n",
         )

@@ -8,13 +8,13 @@ os.chdir('structures/')
 
 Unlike all other PDB loading tools we know about, Pablo exposes its library of known residues to the user for inspection, modification, and even replacement at runtime. This can be done with the [`residue_library`] argument to [`Topology.from_pdb`]. `residue_library` takes a mapping from residue IDs to a list of residue definitions (see [](#chapter:resdef)). All of these definitions are matched against any residue with that ID, and all that do match must have consistent chemistry --- Pablo would rather raise an error than provide ambiguous chemistry.
 
-The fact that a residue library admits multiple residue definitions for each name allows alternate protonation states and even resonance forms to be included in a residue library. Matches are considered chemically consistent if they have identical elements, connectivity, and net formal charge, so if multiple resonance forms match and are chemically consistent than the first one is used. Only a few residues have alternative protonation states in the default library, so the user will often need to augment it --- thankfully, this is [easy](#protonation-states).
+The fact that a residue library admits multiple residue definitions for each name allows alternate protonation states and even resonance forms to be included in a residue library. Matches are considered chemically consistent if they have identical elements, connectivity, and net formal charge, so if multiple resonance forms match and are chemically consistent then the first one is used. Only a few residues have alternative protonation states in the default library, so the user will often need to augment it --- thankfully, this is [easy](#protonation-states).
 
 ## The default residue library: `STD_CCD_CACHE`
 
 The default value of the [`residue_library`] argument is a module-level constant called [`STD_CCD_CACHE`]. This is an instance of the [`CcdCache`] class that comes pre-loaded with a number of common residues and patches designed to make it more usable for common biomolecular workflows.
 
-The [`CcdCache`] class provides a `Mapping` interface to the CCD itself; unknown residues are downloaded from the CCD when requested, and cached both in memory and on disk in the standard user cache directory. If the `$XDG_CACHE_HOME` environment variable is set, this is `$XDG_CACHE_HOME/openff-pablo/ccd_cache`; otherwise, it defaults to `~/.cache/openff-pablo/ccd_cache` on Linux, and `~/Library/Caches/openff-pablo/ccd_cache` on MacOS. Automatic downloads are disabled by default, but can be enabled by setting `STD_CCD_CACHE.auto_download=True`.
+The [`CcdCache`] class provides a `Mapping` interface to the CCD itself; unknown residues are downloaded from the CCD when requested, and cached both in memory and on disk in the standard user cache directory. If the `$XDG_CACHE_HOME` environment variable is set, this is `$XDG_CACHE_HOME/openff-toolkit/ccd_cache`; otherwise, it defaults to `~/.cache/openff-toolkit/ccd_cache` on Linux, and `~/Library/Caches/openff-toolkit/ccd_cache` on MacOS. Automatic downloads are disabled by default, but can be enabled by setting `STD_CCD_CACHE.auto_download=True`.
 
 ## Augmenting the default library
 
@@ -40,7 +40,6 @@ my_residue_library = STD_CCD_CACHE.with_([
 
 We'll see how to make custom definitions in the next chapter! Like the other `CcdCache.with_*()` methods, they return the modified `CcdCache` rather than modify it in place. This both preserves the original library and allows calls to be chained and used directly in calls to [`Topology.from_pdb`]:
 
-<!--TODO: Make this more visual (actually generate the file?) -->
 ```{python}
 from openff.toolkit import Topology
 from openff.toolkit.topology.pdb import STD_CCD_CACHE, ResidueDefinition
@@ -49,7 +48,7 @@ topology = Topology.from_pdb(
     "nh3_tip5p.pdb",
     residue_library=(
         STD_CCD_CACHE
-            # Add ammonia with resid AMMO
+            # Add ammonia with resid AMMN
             .with_([
                 ResidueDefinition.from_smiles(
                     "[H:2][N:1]([H:3])[H:4]",
@@ -70,6 +69,8 @@ topology = Topology.from_pdb(
             ])
     ),
 )
+
+topology.visualize()
 ```
 
 ### Protonation states
@@ -159,7 +160,7 @@ reslib = {
         ResidueDefinition.from_smiles(
             "[H:1][N:2]([H:3])[C:4]([H:5])([H:6])[C:7](=[O:8])[O:9][H:10]",
             atom_names={
-                1: "H2", 2: "N", 3: "H", 4: "CA", 5: "HA1", 6: "HA2", 7: "C",
+                1: "H2", 2: "N", 3: "H", 4: "CA", 5: "HA2", 6: "HA3", 7: "C",
                 8: "O", 9: "OXT", 10: "HXT"
             },
             residue_name="GLY",

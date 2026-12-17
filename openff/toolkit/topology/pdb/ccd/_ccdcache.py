@@ -855,7 +855,7 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
         whatever variants make sense are created for each existing variant.
 
         This method will download the given residue name from the CCD if it is
-        not already in the cache.
+        not already in the cache and ``self.auto_download==True``.
 
         Parameters
         ==========

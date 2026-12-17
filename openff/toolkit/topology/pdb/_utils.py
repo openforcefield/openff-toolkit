@@ -425,14 +425,6 @@ def draw_molecule(
     KeyError
         When an atom or bond in highlight_atoms or highlight_bonds is missing
         from the image, including when it is present in the molecule but hidden.
-
-    Examples
-    ========
-
-    >>> from IPython.display import SVG
-    >>>
-    >>> SVG(draw_molecule(...))
-
     """
 
     # We're working in RDKit

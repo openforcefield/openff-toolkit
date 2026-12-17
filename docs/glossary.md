@@ -18,7 +18,7 @@ complete molecular graph
   A {term}`chemical graph` or {term}`molecular graph` with all atoms and bonds present where all atoms have known elements and formal charges and all bonds have known bond orders. Contrast {term}`connectivity graph`.
 
 connectivity graph
-  A {term}`chemical graph` that includes all bonds and atoms, but not necessarily their formal charges or bond orders; ie, it defines the connectivity of a chemical system. Contrast {term}`molecular graph`, {term}`chemical graph`.
+  A {term}`chemical graph` that includes all bonds and atoms, but not necessarily their formal charges or bond orders; ie, it defines the connectivity of a chemical system. Compare and contrast {term}`molecular graph`, {term}`chemical graph`, {term}`complete chemical graph`.
 
 connected
   A connected graph is one in which for any two nodes $a$ and $b$ there exists some collection of edges that form a path from $a$ to $b$. That is, you can't split the graph into subgraphs that have no edges between them.

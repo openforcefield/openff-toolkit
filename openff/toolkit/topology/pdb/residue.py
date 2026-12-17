@@ -259,7 +259,7 @@ class ResidueDefinition:
 
     residue_name: str | None
     """
-    The 3-letter residue code used in PDB files, or ``None`` if only used anonymously.
+    The 3- or 4-letter residue code used in PDB files, or ``None`` if only used anonymously.
     """
     description: str
     """A longer description of the residue"""
@@ -279,7 +279,8 @@ class ResidueDefinition:
     A linking bond will be formed to join two residues if and only if all of the
     below are true:
 
-    - The residues' atom records are sequential in the PDB file
+    - The residues' atom records are sequential in the PDB file, or a CONECT
+      record exists defining the polymer bond
     - The residues have the same chain ID
     - There is no TER record between the residues in the PDB file
     - The two residues have identical ``linking_bond`` attributes

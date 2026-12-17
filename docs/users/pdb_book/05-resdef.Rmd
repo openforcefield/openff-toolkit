@@ -16,7 +16,7 @@ os.chdir('structures/')
 
 Sometimes you need to create a custom residue definition. This might be when you want to augment the CCD cache with a residue of your own, or when creating your own residue library. All residue definitions are instances of the [`ResidueDefinition`] class. That class has a large number of `from_*()` methods that can be used to easily and quickly generate residue definitions.
 
-This chapter will first go over the basics of how a `ResidueDefinition` encodes what information, and then will summarize the important ways to create one. Usually, the easiest way to construct a residue definition is with one of the constructor methods
+This chapter will first go over the basics of how a `ResidueDefinition` encodes what information, and then will summarize the important ways to create one. Usually, the easiest way to construct a residue definition is with one of the constructor methods.
 
 ## What's in a residue definition
 
@@ -31,7 +31,7 @@ A typical residue definition consists of the following information:
 
 This information is stored in the attributes of the [`ResidueDefinition`], [`AtomDefinition`] and [`BondDefinition`] classes.
 
-Usually, the easiest way to construct a residue definition is to use one of the [constructor methods], which we'll detail in the next section. As a result, this section won't cover every attribute in detail --- instead, we'll focus on a high-level, operational overview. But the details are in the class docstrings and can be viewed in the [API docs](topology.md#PDB loader)!
+Usually, the easiest way to construct a residue definition is to use one of the [constructor methods], which we'll detail in the next section. As a result, this section won't cover every attribute in detail --- instead, we'll focus on a high-level, operational overview. But the details are in the class docstrings and can be viewed in the [API docs](../../topology.md#pdb-loader)!
 
 ### Bonds
 
@@ -44,11 +44,11 @@ The only essential chemical information in a bond definition is the bond order, 
 
 ### Links and crosslinks
 
-While bonds within a residue are enumerated in the [`bonds`] attribute, bonds between residues are specified with the [`linking_bond`] and [`crosslink`] attributes. Both are specified as [`BondDefinition`] instances, but in this case one atom refers to an atom within the residue, and the other to another residue. A residue can have up to one linking bond, and up to one crosslink.
+While bonds within a residue are enumerated in the [`bonds`] attribute, bonds between residues are specified with the [`linking_bond`] and [`crosslink`] attributes. Both are specified as [`BondDefinition`] instances, but in this case one atom refers to an atom within the residue, and the other to another residue. A residue can have up to one linking bond definition (which can be applied twice, once before and once after the residue), and up to one crosslink definition.
 
 The presence of a link or crosslink for a given residue in a PDB file is inferred from the absence of a "leaving fragment" that can be removed from the residue definition and replaced by the linking bond to preserve the valence of the linking atom. Leaving fragments consist of the leaving atom bonded to the atom in the link or crosslink, plus any leaving atoms bonded to an atom already in the leaving fragment. A leaving fragment must be present in the residue definition and absent from the residue in the PDB file for the link to form.
 
-A typical polymer bond is specified as a [`linking_bond`]. These specify the bonds between adjacent residues in the same chain, though the actual matching code uses a heuristic to determine whether they should be candidates for bonding. If you'd like Pablo to infer a linking bond between non-adjacent residues, the easiest way to ensure it is to name the atoms according to the `linking_bond` attribute and link them with a CONECT record. Both residue definitions must have linking bonds that agree with each other for the bond to form.
+A typical polymer bond is specified as a [`linking_bond`]. These specify the bonds between adjacent residues in the same chain. If you'd like Pablo to infer a linking bond between non-adjacent residues, the easiest way to ensure it is to name the atoms according to the `linking_bond` attribute and link them with a CONECT record. Both residue definitions must have linking bonds that agree with each other for the bond to form.
 
 Each residue in a PDB file can have up to two linking bonds: A "posterior bond" where the first atom is in the current residue and the second atom is in the next residue, and a "prior bond" where the first atom is in the previous residue and the second atom is in the current residue.
 
@@ -80,7 +80,7 @@ If you want to match a substructure rather than the entire molecule, leaving ato
 ```{python}
 phosphorylation = ResidueDefinition.anon_from_smiles_marked_leaving(
     "[H:1]OP(=O)([O-])[O-]",
-) #  Will match PO4 in CH3PO4, NH2PO4, CH3CH2PO4, etc.
+) #  Will match PO4 in phosphoserine, glucose 6-phosphate, ATP, etc.
 phosphorylation.visualize()
 ```
 
@@ -91,7 +91,7 @@ cysteine = ResidueDefinition.from_smiles(
     mapped_smiles = "[H:9][N:1]([H:10])[C@:2]([C:5]([H:12])([H:13])[S:6][H:14])([H:11])[C:3](=[O:4])[O:7][H:8]",
     atom_names = {
         1: "N", 2: "CA", 3: "C", 4: "O", 5: "CB", 6: "SG", 7: "OXT", 8: "HXT",
-        9: "H", 10: "H2", 11: "HA", 12: "HB1", 13: "HB2", 14: "HG"
+        9: "H", 10: "H2", 11: "HA", 12: "HB2", 13: "HB3", 14: "HG"
     },
     residue_name = "CYS",
     description = "CYSTEINE",
@@ -125,7 +125,7 @@ Pablo can read and write most residue information from a `Molecule`; see the [`f
 # Rename atom based on SMARTS string
 riboflavin = STD_CCD_CACHE.get_from_ccd("RBF")[0]
 offmol = riboflavin.to_openff_molecule()
-# match the nitrogen in the flavin ring that bonds to the ribose sidechain
+# match the nitrogen in the flavin ring that bonds to the sidechain
 matches = offmol.chemical_environment_matches("[N&R:1]-[CH2&!R]")
 # Rename the atom
 offmol.atom(matches[0][0]).name = "Nxx"

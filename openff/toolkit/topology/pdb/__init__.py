@@ -41,7 +41,7 @@ suggest it won't.
 Several common residues are packaged with Pablo and never require an internet
 lookup. This includes the canonical amino and nucleic acids, water, several
 ions, and a few others. CCD entries that are downloaded are stored in
-``$XDG_CACHE_HOME/openff-pablo/ccd_cache`` and are preserved between Python
+``$XDG_CACHE_HOME/openff-toolkit/ccd_cache`` and are preserved between Python
 sessions. Pablo assumes that the files in the cache path were downloaded from
 the CCD and may do unexpected things if they are edited by hand, though
 deleting them is safe.

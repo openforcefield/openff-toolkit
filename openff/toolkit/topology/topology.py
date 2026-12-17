@@ -1590,6 +1590,31 @@ class Topology(Serializable):
             the geometric stereochemistry in the PDB, even if this conflicts
             with the stereochemistry specified in the arguments.
 
+        The logic behind this function was developed with the following goals in
+        mind:
+
+        - Never infer chemistry from coordinates, so that strained conformations
+          are accepted (stereochemistry is the exception)
+        - Never guess chemistry; chemistry is always a deterministic,
+          non-heuristic output of the PDB file, the residue library, and the
+          additional definitions
+        - Always reject ambiguity; if the PDB file could mean more than one
+          thing, refuse to load it and give the user a clear error
+        - Be resonance form agnostic; a different resonance form of the same
+          chemistry does not count as ambiguous
+        - Let the user load their file; give the user full control over what
+          chemistry is assigned by making the residue library customizable, and
+          allow graph-based matches as well as name-based matches so that the
+          user can find a way to load their file
+        - Follow the PDB spec as closely as possible
+
+        Some of these goals make some files difficult to load, so we
+        additionally offer the ``guess_elements_from_names`` and
+        ``guess_crosslinks_from_coordinates`` escape hatches to relax them.
+        These arguments DO implement heuristics that may not work for your file;
+        where possible, try to improve your workflow upstream to produce more
+        spec-compliant files.
+
         To load a PDB file with molecules including any residue not found in the
         CCD, or with residues that differ from that specified under a particular
         residue name, provide your own ``residue_library``. Any mapping from a
@@ -1680,7 +1705,10 @@ class Topology(Serializable):
         the RCSB Chemical Component Dictionary (CCD). This is the dictionary of
         residue and atom names that the RCSB PDB is referenced against. The CCD
         is very large and cannot be distributed with this software, so by
-        default internet access is required to use it.
+        default internet access is required to use it and only a small selection
+        of residue definitions are shipped with the Toolkit. To enable internet
+        access while using the default residue library, set
+        ``STD_CCD_CACHE.auto_download=True``.
 
         The produced ``Topology`` will have its atoms in the same order as the
         PDB file in all cases except when the atoms in one molecule are divided
@@ -1765,6 +1793,8 @@ class Topology(Serializable):
         PDB chemical information and CONECT records. Unlike the name-based
         matching, this supports unlimited branching.
 
+        >>> from openff.toolkit import Topology
+        >>> from openff.toolkit.topology.pdb import ResidueDefinition
         >>> polyethylene_residue_definition = ResidueDefinition.anon_from_smiles_marked_leaving(
         ...     "[H:1]C([H])([H])C([H])([H])[H:2]",
         ...     description="POLYETHYLENE",
