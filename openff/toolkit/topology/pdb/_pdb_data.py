@@ -1137,6 +1137,14 @@ class PdbData:
                     tolerate_existing=True,
                 )
 
+        # Skip potentially exponential VF2 graph match if match certainly can't be rescued
+        if not conects.is_connected():
+            logger.info(
+                "  Skipping link-based match: CONECT records do not connect all atoms in the residue",
+            )
+            yield from this_matches
+            return
+
         for match in this_matches:
             # Always yield the original mismatch as a record that this rescue
             # took place
