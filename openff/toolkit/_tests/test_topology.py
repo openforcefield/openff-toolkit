@@ -716,6 +716,29 @@ class TestTopology:
             else:
                 assert roundtrip_atom.metadata["chain_id"] == "X"
 
+    @pytest.mark.parametrize(
+        ("residue_numbers", "n_residues"),
+        [
+            (("2719", "271a"), 2),
+            (("01", "1"), 1),
+            ((1, "1"), 1),
+            (("1A", "1"), 2),
+            (("0a", "a"), 2),
+        ],
+    )
+    def test_to_openmm_residue_numbers(self, residue_numbers, n_residues):
+        """Residue numbers are compared as strings, or as decimal integers when both parse as such"""
+        ethane = Molecule.from_smiles("CC")
+        for atom in ethane.atoms:
+            atom.metadata["residue_name"] = "ETH"
+            atom.metadata["residue_number"] = residue_numbers[0]
+        for atom in list(ethane.atoms)[-3:]:
+            atom.metadata["residue_number"] = residue_numbers[1]
+
+        omm_topology = Topology.from_molecules([ethane]).to_openmm()
+
+        assert omm_topology.getNumResidues() == n_residues
+
     @requires_rdkit
     def test_from_to_openmm_hierarchy_metadata(self):
         """Reproduce issue #1953"""

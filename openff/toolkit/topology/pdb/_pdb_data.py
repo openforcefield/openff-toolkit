@@ -1,6 +1,8 @@
 import dataclasses
 import itertools
 import logging
+import math
+import re
 import warnings
 from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
@@ -10,6 +12,8 @@ from io import IOBase, TextIOBase
 from os import PathLike
 from pathlib import Path
 from typing import IO, Any, Literal, Protocol, Self
+
+from rdkit.Chem import GetPeriodicTable
 
 from openff.toolkit.topology.pdb._additional_definitions import apply_additional_definitions
 from openff.toolkit.topology.pdb._cif import (
@@ -55,6 +59,58 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 type PdbGraph = Graph[int, tuple[int, int], None]
+
+_CROSSLINK_DISTANCE_TOLERANCE_ANGSTROM = 0.4
+"""Slack added to the sum of covalent radii when inferring crosslinks"""
+
+_MONATOMIC_ION_ELEMENTS = frozenset(
+    {
+        "Li",
+        "Na",
+        "K",
+        "Rb",
+        "Cs",
+        "Mg",
+        "Ca",
+        "Sr",
+        "Ba",
+        "Mn",
+        "Fe",
+        "Co",
+        "Ni",
+        "Cu",
+        "Zn",
+        "Cd",
+        "F",
+        "Cl",
+        "Br",
+        "I",
+    },
+)
+"""Elements that may be inferred from the atom name of a single-atom residue"""
+
+_POLYATOMIC_ELEMENTS = frozenset({"H", "C", "N", "O", "S", "P", "F", "I"})
+"""Single-letter elements that may be inferred from the first letter of an atom name"""
+
+
+def _element_from_atom_name(name: str, monatomic: bool) -> str:
+    """
+    Guess an element symbol from a PDB atom name, or return ``""``.
+
+    See :py:meth:`PdbData.infer_elements_from_names` for the rules.
+    """
+    # Leading letters after any leading digits, e.g. "Na" from "Na+" or "HB" from "1HB2"
+    letters = unwrap(re.findall(r"^[0-9]*([A-Za-z]*)", name))
+    if monatomic:
+        if len(letters) >= 2 and letters[:2].capitalize() in _MONATOMIC_ION_ELEMENTS:
+            return letters[:2].capitalize()
+        if len(letters) == 1 and letters.upper() in _MONATOMIC_ION_ELEMENTS:
+            return letters.upper()
+        return ""
+    if letters[:2].upper() in {"CL", "BR"}:
+        return letters[:2].capitalize()
+    first = letters[:1].upper()
+    return first if first in _POLYATOMIC_ELEMENTS else ""
 
 
 @dataclass
@@ -502,6 +558,121 @@ class PdbData:
                         conects[a_idx].add(b_idx)
                         conects[b_idx].add(a_idx)
         return conects
+
+    def infer_elements_from_names(self) -> None:
+        """
+        Fill in missing element symbols from atom names, in place.
+
+        Every atom with an empty element column is given an element guessed
+        from its name, whatever residue it is in. This makes graph-based
+        matching against ``additional_definitions`` possible for files that
+        omit the element column.
+
+        Leading digits are ignored. In residues with a single atom, the name is
+        read as an ion: a two-letter symbol is tried first, then a name that is
+        a single letter. Otherwise, names starting with ``CL`` or ``BR`` are
+        read as chlorine or bromine, and any other name by its first letter.
+        Only elements common in biomolecular simulations are inferred; names
+        that do not lead to one, such as CHARMM's ``SOD``, are left empty so
+        that matching fails rather than silently misidentifying the atom.
+        """
+        for residue in self.residue_indices:
+            for i in residue:
+                if self.element[i] == "":
+                    self.element[i] = _element_from_atom_name(self.name[i], monatomic=len(residue) == 1)
+
+    def infer_crosslinks_from_coordinates(
+        self,
+        residue_library: Mapping[str, Collection[ResidueDefinition]],
+    ) -> None:
+        """
+        Add CONECT records for crosslinks within bonding distance, in place.
+
+        Candidate crosslinking atoms are those named as the crosslinking atom
+        (or a synonym of it) by a definition of their residue in
+        ``residue_library`` that can form a crosslink, in residues from which
+        every atom of that crosslink's leaving fragment is missing. Two candidates in
+        different residues are bonded if their definitions describe the same
+        crosslink from opposite ends and they are closer than the sum of their
+        covalent radii plus a tolerance of 0.4 Å. Atoms that already appear in
+        any CONECT record are left alone, so the file's own connectivity always
+        takes precedence. Periodic images are not considered.
+
+        The new bonds are added as CONECT records, so the usual CONECT
+        machinery then applies: a residue whose crosslinking atom has a
+        synthesised CONECT record must form that crosslink, which for example
+        rules out a deprotonated cysteine when two sulfurs are bonded.
+
+        Raises
+        ------
+        PabloError
+            If a candidate atom is within bonding distance of more than one
+            compatible partner.
+
+        Parameters
+        ----------
+        residue_library
+            The residue library that will be used to match the residues.
+        """
+        # Atom index -> (residue index, possible crosslinks, element symbol)
+        candidates: dict[int, tuple[int, set[BondDefinition], str]] = {}
+        for res_idx, residue in enumerate(self.residue_indices):
+            try:
+                definitions = residue_library[self.res_name[residue[0]]]
+            except KeyError:
+                continue
+            residue_atom_names = {self.name[i] for i in residue}
+            for resdef in definitions:
+                if resdef.crosslink is None or not resdef._can_form_crosslink:
+                    continue
+                leaving_names = {
+                    name
+                    for leaving_atom in resdef._crosslink_leaving_atoms
+                    for name in (leaving_atom, *resdef.canonical_name_to_atom[leaving_atom].synonyms)
+                }
+                if not residue_atom_names.isdisjoint(leaving_names):
+                    continue
+                linking_atom = resdef.canonical_name_to_atom[resdef.crosslink.atom1]
+                linking_names = {linking_atom.name, *linking_atom.synonyms}
+                for i in residue:
+                    if self.name[i] in linking_names and len(self.conects[i]) == 0:
+                        _, crosslinks, _ = candidates.setdefault(i, (res_idx, set(), linking_atom.symbol))
+                        crosslinks.add(resdef.crosslink)
+
+        periodic_table = GetPeriodicTable()
+        partners: dict[int, list[int]] = defaultdict(list)
+        for i, j in itertools.combinations(sorted(candidates), 2):
+            res_i, crosslinks_i, symbol_i = candidates[i]
+            res_j, crosslinks_j, symbol_j = candidates[j]
+            if res_i == res_j or self.model[i] != self.model[j]:
+                continue
+            if not any(crosslink.flipped() in crosslinks_j for crosslink in crosslinks_i):
+                continue
+            cutoff = (
+                periodic_table.GetRcovalent(symbol_i)
+                + periodic_table.GetRcovalent(symbol_j)
+                + _CROSSLINK_DISTANCE_TOLERANCE_ANGSTROM
+            )
+            distance = math.dist(
+                (self.x[i], self.y[i], self.z[i]),
+                (self.x[j], self.y[j], self.z[j]),
+            )
+            if distance < cutoff:
+                partners[i].append(j)
+                partners[j].append(i)
+
+        ambiguous = {i: js for i, js in partners.items() if len(js) > 1}
+        if ambiguous:
+            details = "; ".join(
+                f"line {self.line_no[i]} is within bonding distance of lines "
+                + ", ".join(str(self.line_no[j]) for j in js)
+                for i, js in sorted(ambiguous.items())
+            )
+            raise PabloError(f"Could not infer crosslinks from coordinates unambiguously: {details}")
+
+        for i, (j,) in partners.items():
+            logger.info(f"Inferred crosslink between lines {self.line_no[i]} and {self.line_no[j]}")
+            self.conects[i].add(j)
 
     def _allowed_alt_locs(self) -> set[str]:
         unique_alt_locs = set(self.alt_loc)

@@ -99,6 +99,24 @@ _DISTANCE_UNITS = set(
 logger = logging.getLogger(__name__)
 
 
+def _residue_numbers_match(first: object, second: object) -> bool:
+    """
+    Whether two residue numbers refer to the same residue.
+
+    Numbers match if their string forms are equal, or if both parse as decimal
+    integers with the same value (so ``"01"`` matches ``"1"``). Numbers in other
+    schemes, such as the hexadecimal used by some programs for numbers that
+    overflow the PDB column, are compared as strings only.
+    """
+    first_string, second_string = str(first), str(second)
+    if first_string == second_string:
+        return True
+    try:
+        return int(first_string) == int(second_string)
+    except ValueError:
+        return False
+
+
 class _TransformedDict(MutableMapping):
     """A dictionary that transform and sort keys.
 
@@ -1550,14 +1568,12 @@ class Topology(Serializable):
         file_path: str | Path | TextIO,
         unique_molecules: Iterable[Molecule] | None = None,
         *,
-        residue_library: Mapping[
-            str,
-            Collection["ResidueDefinition"],
-        ]
-        | None = None,
+        residue_library: Mapping[str, Collection["ResidueDefinition"]] | None = None,
         additional_definitions: Collection["ResidueDefinition"] = [],
         format: Literal["PDB", "CIF", None] = None,
         use_canonical_names: bool = False,
+        guess_elements_from_names: bool = False,
+        guess_crosslinks_from_coordinates: bool = False,
         _add_anon_water_and_ions: bool = True,
     ):
         """
@@ -1639,6 +1655,16 @@ class Topology(Serializable):
         use_canonical_names
             If ``True``, atom names in the PDB file will be replaced by the
             canonical name for the same atom from the residue library.
+        guess_elements_from_names
+            If ``True``, atoms with an empty element column are given an element
+            guessed from their atom name, which may let
+            ``additional_definitions`` and ``unique_molecules`` match files that
+            omit element symbols.
+        guess_crosslinks_from_coordinates
+            If ``True``, crosslinks such as disulfide bonds may be inferred from
+            atomic coordinates rather than requiring a CONECT record if the two
+            potentially crosslinked atoms are closer than the sum of their
+            covalent radii plus 0.4 Å. Periodic images are not considered.
         _add_anon_water_and_ions
             Experimental and subject to change. If ``True``, appends anonymous
             definitions for the monatomic ions Li⁺, Na⁺, K⁺, Rb⁺, Cs⁺, F⁻, Cl⁻,
@@ -1763,6 +1789,11 @@ class Topology(Serializable):
             data = PdbData.from_file_object(file_path, format=format)  # type: ignore[arg-type] # pyright: ignore[reportArgumentType]
         else:
             data = PdbData.from_file(file_path, format=format)  # pyright: ignore[reportArgumentType]
+
+        if guess_elements_from_names:
+            data.infer_elements_from_names()
+        if guess_crosslinks_from_coordinates:
+            data.infer_crosslinks_from_coordinates(residue_library)
 
         water_and_ions_smiles = (
             ("[Li+]", "[Na+]", "[K+]", "[Rb+]", "[Cs+]", "[F-]", "[Cl-]", "[Br-]", "[I-]", "[Xe]", "[OH2]")
@@ -1898,7 +1929,7 @@ class Topology(Serializable):
                     )
                 elif (
                     (last_residue.name == atom_residue_name)
-                    and (int(last_residue.id) == int(atom_residue_number))
+                    and _residue_numbers_match(last_residue.id, atom_residue_number)
                     and (last_residue.insertionCode == atom_insertion_code)
                     and (chain.id == last_chain.id)  # type: ignore[union-attr]
                 ):

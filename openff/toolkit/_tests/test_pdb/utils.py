@@ -1,5 +1,6 @@
 import gzip
 import importlib.resources
+import math
 from functools import lru_cache
 from pathlib import Path
 
@@ -82,3 +83,75 @@ def only_match(
         for match in ResidueMatch.create_split(residue_definition, index_to_atomdef)
         if isinstance(match, ResidueMatch)
     )
+
+
+def pdb_atom_line(
+    serial: int,
+    name: str,
+    res_name: str,
+    res_seq: int | str,
+    xyz: tuple[float, float, float],
+    element: str = "",
+    chain_id: str = "A",
+    record: str = "ATOM",
+) -> str:
+    """
+    Format a single ``ATOM`` or ``HETATM`` line in fixed PDB columns.
+
+    Names shorter than four characters are indented by one column, as is
+    conventional for single-letter elements. ``element`` may be ``""`` to
+    leave the element column blank.
+    """
+    padded_name = f" {name:<3}" if len(name) < 4 else name
+    x, y, z = xyz
+    return (
+        f"{record:<6}{serial:>5} {padded_name} {res_name:>3} {chain_id}{res_seq!s:>4}    "
+        + f"{x:8.3f}{y:8.3f}{z:8.3f}  1.00  0.00          {element:>2}  "
+    )
+
+
+CYSTEINE_ATOMS: tuple[tuple[str, tuple[float, float, float], str], ...] = (
+    ("N", (-0.664, -1.578, -0.633), "N"),
+    ("CA", (-0.105, -0.229, -0.633), "C"),
+    ("C", (1.405, -0.269, -0.633), "C"),
+    ("O", (2.034, -1.337, -0.633), "O"),
+    ("CB", (-0.674, 0.537, 0.577), "C"),
+    ("SG", (-0.163, 2.270, 0.535), "S"),
+    ("OXT", (2.131, 0.963, -0.633), "O"),
+    ("H", (-0.036, -2.457, -0.633), "H"),
+    ("H2", (-1.244, -1.644, 0.190), "H"),
+    ("HA", (-0.420, 0.277, -1.564), "H"),
+    ("HB2", (-0.349, 0.082, 1.535), "H"),
+    ("HB3", (-1.778, 0.509, 0.585), "H"),
+    ("HG", (0.749, 2.191, 1.501), "H"),
+    ("HXT", (2.294, 1.239, 0.272), "H"),
+)
+"""Name, coordinates and element of each atom of a free neutral cysteine"""
+
+
+def cysteine_pair_pdblines(
+    res_name: str,
+    sulfur_distance: float,
+    keep_hg: bool = False,
+) -> list[str]:
+    """
+    PDB lines for two free cysteines whose sulfurs are ``sulfur_distance`` Å apart.
+
+    The second cysteine is the first translated along the S-H bond, so the
+    sulfurs are placed as in a disulfide. The cysteines are in chains ``A`` and
+    ``B``, have no CONECT records, and have no ``HG`` atoms unless ``keep_hg``
+    is ``True``.
+    """
+    coordinates = {name: xyz for name, xyz, _ in CYSTEINE_ATOMS}
+    s_to_h = [h - s for h, s in zip(coordinates["HG"], coordinates["SG"])]
+    length = math.hypot(*s_to_h)
+    shift = tuple(sulfur_distance * component / length for component in s_to_h)
+
+    lines: list[str] = []
+    for res_seq, chain_id, offset in ((1, "A", (0.0, 0.0, 0.0)), (2, "B", shift)):
+        for name, (x, y, z), element in CYSTEINE_ATOMS:
+            if name == "HG" and not keep_hg:
+                continue
+            xyz = (x + offset[0], y + offset[1], z + offset[2])
+            lines.append(pdb_atom_line(len(lines) + 1, name, res_name, res_seq, xyz, element, chain_id))
+    return [*lines, "END"]

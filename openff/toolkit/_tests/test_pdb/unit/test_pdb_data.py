@@ -1,7 +1,9 @@
+import dataclasses
 from pathlib import Path
 
 import pytest
 
+from openff.toolkit.topology.pdb import STD_CCD_CACHE
 from openff.toolkit.topology.pdb._matching import (
     NoResidueDefinitions,
     ResidueMismatch,
@@ -10,10 +12,10 @@ from openff.toolkit.topology.pdb._matching import (
 from openff.toolkit.topology.pdb._pdb_data import PdbData, ResidueMatch
 from openff.toolkit.topology.pdb._utils import default_dict, unwrap
 from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
-from openff.toolkit.topology.pdb.exceptions import UnknownOrAmbiguousSerialInConectError
+from openff.toolkit.topology.pdb.exceptions import PabloError, UnknownOrAmbiguousSerialInConectError
 from openff.toolkit.topology.pdb.residue import AtomDefinition, BondDefinition, ResidueDefinition
 
-from ..utils import only_match
+from ..utils import cysteine_pair_pdblines, only_match, pdb_atom_line
 
 
 def test_can_load_pdb_file_from_file_name(pdbfn: Path):
@@ -1296,3 +1298,188 @@ def test_can_parse_cif(pdbxfn: Path):
     assert data.line_no == list(range(2077, 18797))
 
     assert sum(1 for _ in data.residue_indices) == 34
+
+
+class TestInferElementsFromNames:
+    @pytest.mark.parametrize(
+        ("name", "element"),
+        [
+            ("C1", "C"),
+            ("O", "O"),
+            ("1HB", "H"),
+            ("N2", "N"),
+            ("S", "S"),
+            ("P", "P"),
+            ("CL3", "Cl"),
+            ("BR", "Br"),
+            ("XX1", ""),
+        ],
+    )
+    def test_polyatomic_names(self, name: str, element: str):
+        lines = [
+            pdb_atom_line(1, "C9", "UNL", 1, (0.0, 0.0, 0.0), record="HETATM"),
+            pdb_atom_line(2, name, "UNL", 1, (1.5, 0.0, 0.0), record="HETATM"),
+        ]
+        data = PdbData.parse_pdb(lines)
+
+        data.infer_elements_from_names()
+
+        assert data.element == ["C", element]
+
+    @pytest.mark.parametrize(
+        ("name", "element"),
+        [
+            ("NA", "Na"),
+            ("Na+", "Na"),
+            ("CL", "Cl"),
+            ("K", "K"),
+            ("ZN", "Zn"),
+            ("CA", "Ca"),
+            ("SOD", ""),
+            ("POT", ""),
+        ],
+    )
+    def test_monatomic_names(self, name: str, element: str):
+        data = PdbData.parse_pdb([pdb_atom_line(1, name, name[:3], 1, (0.0, 0.0, 0.0), record="HETATM")])
+
+        data.infer_elements_from_names()
+
+        assert data.element == [element]
+
+    def test_ca_in_amino_acid_and_calcium_ion(self):
+        lines = [
+            pdb_atom_line(1, "N", "ALA", 1, (0.0, 0.0, 0.0)),
+            pdb_atom_line(2, "CA", "ALA", 1, (1.5, 0.0, 0.0)),
+            pdb_atom_line(3, "C", "ALA", 1, (2.0, 1.4, 0.0)),
+            pdb_atom_line(4, "O", "ALA", 1, (1.3, 2.4, 0.0)),
+            pdb_atom_line(5, "CB", "ALA", 1, (2.0, -0.7, 1.2)),
+            pdb_atom_line(6, "CA", "CA", 2, (8.0, 8.0, 8.0), chain_id="B", record="HETATM"),
+        ]
+        data = PdbData.parse_pdb(lines)
+
+        data.infer_elements_from_names()
+
+        assert data.element == ["N", "C", "C", "O", "C", "Ca"]
+
+    def test_keeps_existing_elements(self):
+        lines = [
+            pdb_atom_line(1, "N", "ALA", 1, (0.0, 0.0, 0.0)),
+            pdb_atom_line(2, "CA", "ALA", 1, (1.5, 0.0, 0.0), element="Ca"),
+            pdb_atom_line(3, "C", "ALA", 1, (2.0, 1.4, 0.0)),
+        ]
+        data = PdbData.parse_pdb(lines)
+
+        data.infer_elements_from_names()
+
+        assert data.element == ["N", "Ca", "C"]
+
+
+class TestInferCrosslinksFromCoordinates:
+    @staticmethod
+    def sulfur_indices(data: PdbData) -> tuple[int, int]:
+        first, second = (i for i, name in enumerate(data.name) if name == "SG")
+        return first, second
+
+    def test_bonds_cysteines_missing_their_leaving_atoms(self, cys_def: ResidueDefinition):
+        data = PdbData.parse_pdb(cysteine_pair_pdblines("CYS", sulfur_distance=2.05))
+
+        data.infer_crosslinks_from_coordinates({"CYS": [cys_def]})
+
+        first, second = self.sulfur_indices(data)
+        assert data.conects[first] == {second}
+        assert data.conects[second] == {first}
+        assert sum(len(bonded) for bonded in data.conects) == 2
+
+    def test_skips_sulfurs_beyond_bonding_distance(self, cys_def: ResidueDefinition):
+        data = PdbData.parse_pdb(cysteine_pair_pdblines("CYS", sulfur_distance=3.0))
+
+        data.infer_crosslinks_from_coordinates({"CYS": [cys_def]})
+
+        assert all(len(bonded) == 0 for bonded in data.conects)
+
+    @pytest.mark.parametrize("chains_with_hg", [{"A", "B"}, {"B"}])
+    def test_skips_residues_with_leaving_atoms_present(
+        self,
+        cys_def: ResidueDefinition,
+        chains_with_hg: set[str],
+    ):
+        lines = [
+            line
+            for line in cysteine_pair_pdblines("CYS", sulfur_distance=2.05, keep_hg=True)
+            if not (line[12:16].strip() == "HG" and line[21] not in chains_with_hg)
+        ]
+        data = PdbData.parse_pdb(lines)
+
+        data.infer_crosslinks_from_coordinates({"CYS": [cys_def]})
+
+        assert all(len(bonded) == 0 for bonded in data.conects)
+
+    def test_skips_residues_with_leaving_atom_synonyms_present(self):
+        lines = [
+            line.replace(" HG ", " HG1") if line.startswith("ATOM") and line[21] == "B" else line
+            for line in cysteine_pair_pdblines("CYS", sulfur_distance=2.05, keep_hg=True)
+            if not (line[12:16].strip() == "HG" and line[21] == "A")
+        ]
+        data = PdbData.parse_pdb(lines)
+        assert "HG1" in data.name
+
+        data.infer_crosslinks_from_coordinates(STD_CCD_CACHE.with_charmm_names())
+
+        assert all(len(bonded) == 0 for bonded in data.conects)
+
+    def test_existing_conect_records_take_precedence(self, cys_def: ResidueDefinition):
+        lines = cysteine_pair_pdblines("CYS", sulfur_distance=2.05)
+        data = PdbData.parse_pdb([*lines[:-1], "CONECT    5    6", "CONECT    6    5", "END"])
+        first, second = self.sulfur_indices(data)
+        assert data.conects[first] == {data.name.index("CB")}
+
+        data.infer_crosslinks_from_coordinates({"CYS": [cys_def]})
+
+        assert data.conects[first] == {data.name.index("CB")}
+        assert data.conects[second] == set()
+
+    def test_skips_atoms_in_the_same_residue(self, cys_def: ResidueDefinition):
+        """A residue with two atoms named as its crosslinking atom is not bonded to itself"""
+        sg_with_synonym_def = cys_def.replace(
+            atoms=[atom.replace(synonyms=["SX"]) if atom.name == "SG" else atom for atom in cys_def.atoms],
+        )
+        lines = [
+            pdb_atom_line(1, "SG", "CYS", 1, (0.0, 0.0, 0.0), "S"),
+            pdb_atom_line(2, "SX", "CYS", 1, (2.05, 0.0, 0.0), "S"),
+        ]
+        data = PdbData.parse_pdb(lines)
+
+        data.infer_crosslinks_from_coordinates({"CYS": [sg_with_synonym_def]})
+
+        assert all(len(bonded) == 0 for bonded in data.conects)
+
+    def test_skips_atoms_in_different_models(self, cys_def: ResidueDefinition):
+        lines = cysteine_pair_pdblines("CYS", sulfur_distance=2.05)[:-1]
+        first_model = [line for line in lines if line[21] == "A"]
+        second_model = [line for line in lines if line[21] == "B"]
+        data = PdbData.parse_pdb(
+            ["MODEL        1", *first_model, "ENDMDL", "MODEL        2", *second_model, "ENDMDL", "END"],
+        )
+
+        data.infer_crosslinks_from_coordinates({"CYS": [cys_def]})
+
+        assert all(len(bonded) == 0 for bonded in data.conects)
+
+    def test_skips_incompatible_crosslinks(self, cys_def: ResidueDefinition):
+        one_way_def = dataclasses.replace(cys_def, crosslink=BondDefinition.with_defaults("SG", "NZ"))
+        data = PdbData.parse_pdb(cysteine_pair_pdblines("CYS", sulfur_distance=2.05))
+
+        data.infer_crosslinks_from_coordinates({"CYS": [one_way_def]})
+
+        assert all(len(bonded) == 0 for bonded in data.conects)
+
+    def test_raises_when_ambiguous(self, cys_def: ResidueDefinition):
+        lines = [
+            pdb_atom_line(1, "SG", "CYS", 1, (0.0, 0.0, 0.0), "S"),
+            pdb_atom_line(2, "SG", "CYS", 2, (2.1, 0.0, 0.0), "S"),
+            pdb_atom_line(3, "SG", "CYS", 3, (1.05, 1.8, 0.0), "S"),
+        ]
+        data = PdbData.parse_pdb(lines)
+
+        with pytest.raises(PabloError, match="unambiguously"):
+            data.infer_crosslinks_from_coordinates({"CYS": [cys_def]})

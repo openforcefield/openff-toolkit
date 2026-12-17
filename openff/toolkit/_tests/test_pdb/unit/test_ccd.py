@@ -311,3 +311,138 @@ def test_with_varied_protonation_gly_backbones(
             sorted(["GLYCINE", "ZWITTERION", "-H3", "+HXT"]),
         ],
     )
+
+
+def _canonical_names(resdef: ResidueDefinition) -> set[str]:
+    return set(resdef.canonical_name_to_atom)
+
+
+class TestWithAmberNames:
+    def test_histidine_tautomers(self, tmp_ccd_cache: CcdCache):
+        cache = tmp_ccd_cache.with_amber_names()
+
+        assert all({"HD1"} <= _canonical_names(d) and "HE2" not in _canonical_names(d) for d in cache["HID"])
+        assert all({"HE2"} <= _canonical_names(d) and "HD1" not in _canonical_names(d) for d in cache["HIE"])
+        assert all({"HD1", "HE2"} <= _canonical_names(d) for d in cache["HIP"])
+
+    def test_cyx_can_only_crosslink(self, tmp_ccd_cache: CcdCache):
+        cache = tmp_ccd_cache.with_amber_names()
+
+        assert len(cache["CYX"]) > 0
+        assert all(resdef._can_form_crosslink for resdef in cache["CYX"])
+
+    def test_cym_is_deprotonated(self, tmp_ccd_cache: CcdCache):
+        cache = tmp_ccd_cache.with_amber_names()
+
+        assert len(cache["CYM"]) > 0
+        assert all("HG" not in _canonical_names(resdef) for resdef in cache["CYM"])
+
+    def test_protonated_acids(self, tmp_ccd_cache: CcdCache):
+        cache = tmp_ccd_cache.with_amber_names()
+
+        assert all("HD2" in _canonical_names(resdef) for resdef in cache["ASH"])
+        assert all("HE2" in _canonical_names(resdef) for resdef in cache["GLH"])
+
+    def test_neutral_lysine_accepts_amber_hydrogen_names(self, tmp_ccd_cache: CcdCache):
+        cache = tmp_ccd_cache.with_amber_names()
+
+        assert len(cache["LYN"]) > 0
+        # Amber names the remaining hydrogens HZ2 and HZ3, the CCD HZ1 and HZ2
+        assert all({"HZ2", "HZ3"} <= set(resdef.name_to_atom) for resdef in cache["LYN"])
+
+    def test_proline_accepts_h3(self, tmp_ccd_cache: CcdCache):
+        cache = tmp_ccd_cache.with_amber_names()
+
+        assert any("H3" in resdef.name_to_atom for resdef in cache["PRO"])
+
+    @pytest.mark.parametrize("res_name", ["NHE", "DA5", "DT3", "DCN", "A5", "U3", "GN"])
+    def test_other_residues(self, tmp_ccd_cache: CcdCache, res_name: str):
+        assert len(tmp_ccd_cache.with_amber_names()[res_name]) > 0
+
+    @pytest.mark.parametrize(
+        ("res_name", "atom_name"),
+        [("NA+", "Na+"), ("NA+", "NA+"), ("K+", "K+"), ("CL-", "Cl-"), ("CL-", "CL-")],
+    )
+    def test_ions(self, tmp_ccd_cache: CcdCache, res_name: str, atom_name: str):
+        cache = tmp_ccd_cache.with_amber_names()
+
+        assert any(atom_name in resdef.name_to_atom for resdef in cache[res_name])
+
+
+class TestWithCharmmNames:
+    def test_histidine_tautomers(self, tmp_ccd_cache: CcdCache):
+        cache = tmp_ccd_cache.with_charmm_names()
+
+        assert all({"HD1"} <= _canonical_names(d) and "HE2" not in _canonical_names(d) for d in cache["HSD"])
+        assert all({"HE2"} <= _canonical_names(d) and "HD1" not in _canonical_names(d) for d in cache["HSE"])
+        assert all({"HD1", "HE2"} <= _canonical_names(d) for d in cache["HSP"])
+
+    def test_cys2_can_only_crosslink(self, tmp_ccd_cache: CcdCache):
+        cache = tmp_ccd_cache.with_charmm_names()
+
+        assert len(cache["CYS2"]) > 0
+        assert all(resdef._can_form_crosslink for resdef in cache["CYS2"])
+
+    @pytest.mark.parametrize(
+        ("res_name", "atom_name"),
+        [
+            ("ALA", "HN"),
+            ("ALA", "HT1"),
+            ("ALA", "OT2"),
+            ("PRO", "HN1"),
+            ("ILE", "CD"),
+            ("GLY", "HA1"),
+            ("SER", "HG1"),
+            ("CYS", "HG1"),
+            ("NME", "HN"),
+            ("DA", "O1P"),
+            ("DT", "C5M"),
+            ("TIP3", "OH2"),
+            ("SOL", "OW"),
+            ("SOL", "HW1"),
+            ("SOL", "HW2"),
+            ("SOD", "SOD"),
+            ("CLA", "CLA"),
+            ("POT", "POT"),
+        ],
+    )
+    def test_atom_name_synonyms(self, tmp_ccd_cache: CcdCache, res_name: str, atom_name: str):
+        cache = tmp_ccd_cache.with_charmm_names()
+
+        assert any(atom_name in resdef.name_to_atom for resdef in cache[res_name])
+
+    @pytest.mark.parametrize("res_name", ["ASPP", "GLUP", "LSN", "CT3", "CYT", "GUA", "THY", "URA", "RA", "RU"])
+    def test_other_residues(self, tmp_ccd_cache: CcdCache, res_name: str):
+        assert len(tmp_ccd_cache.with_charmm_names()[res_name]) > 0
+
+    def test_ribonucleotide_2_prime_hydrogens(self, tmp_ccd_cache: CcdCache):
+        cache = tmp_ccd_cache.with_charmm_names()
+
+        ribo_adenines = [resdef for resdef in cache["ADE"] if "O2'" in resdef.canonical_name_to_atom]
+        assert len(ribo_adenines) > 0
+        for resdef in ribo_adenines:
+            # CHARMM calls the hydroxyl hydrogen H2' and the carbon's hydrogen H2''
+            assert set(resdef.atoms_bonded_to("O2'")) >= {"H2'"}
+            assert set(resdef.atoms_bonded_to("C2'")) >= {"H2''"}
+
+
+class TestForceFieldNamesCommon:
+    @pytest.mark.parametrize("method", [CcdCache.with_amber_names, CcdCache.with_charmm_names])
+    def test_does_not_mutate_original(self, tmp_ccd_cache: CcdCache, method):
+        before = {res_name: tmp_ccd_cache[res_name] for res_name in tmp_ccd_cache}
+
+        method(tmp_ccd_cache)
+
+        assert {res_name: tmp_ccd_cache[res_name] for res_name in tmp_ccd_cache} == before
+
+    def test_amber_names_compose_with_vsite_water(self, tmp_ccd_cache: CcdCache):
+        cache = tmp_ccd_cache.with_amber_names().with_vsite_water()
+
+        assert len(cache["HID"]) > 0
+        assert sorted(len(resdef.virtual_sites) for resdef in cache["HOH"]) == [0, 1, 2]
+
+    def test_charmm_and_amber_names_compose(self, tmp_ccd_cache: CcdCache):
+        cache = tmp_ccd_cache.with_charmm_names().with_amber_names()
+
+        assert len(cache["HSD"]) > 0
+        assert len(cache["HID"]) > 0

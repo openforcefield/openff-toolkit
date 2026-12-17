@@ -19,6 +19,14 @@ from ..residue import (
     ResidueDefinition,
     _skip_residue_definition_validation,
 )
+from ._force_field_names import (
+    AMBER_ATOM_NAME_SYNONYMS,
+    AMBER_RESIDUE_ALIASES,
+    CHARMM_ATOM_NAME_SYNONYMS,
+    CHARMM_RESIDUE_ALIASES,
+    _ResidueRenamer,
+    _with_synonyms_without_clashes,
+)
 
 __all__ = [
     "CcdCache",
@@ -889,6 +897,149 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
             raise PabloError("no new protonation variants added")
 
         return self.with_({residue_name: new_resdefs})
+
+    def with_amber_names(self) -> Self:
+        """
+        Get a copy of ``self`` that also recognises Amber residue and atom names.
+
+        Amber force fields and tools like ``tleap`` encode protonation states,
+        disulfide bonds, and nucleotide termini in residue names, and use their
+        own names for some monatomic ions. This method adds definitions for
+        these residue names, each restricted to the corresponding chemistry:
+
+        - ``HID``, ``HIE``, ``HIP``: histidine protonated on ND1, NE2, or both
+        - ``CYX``: disulfide-bonded cysteine; the crosslink must form
+        - ``CYM``: deprotonated cysteine
+        - ``ASH``, ``GLH``: protonated aspartate and glutamate
+        - ``LYN``: neutral lysine
+        - ``NHE``: C-terminal amide cap (``NH2`` in the CCD)
+        - ``DA5``, ``DA3``, ``DAN``, ``A5``, ``A3``, ``AN``, and so on: DNA
+          and RNA nucleotides at the 5' end, 3' end, or both
+        - ``Na+``, ``K+``, ``Cl-``: sodium, potassium, and chloride ions
+
+        It also adds the atom name synonym needed for Amber's N-terminal
+        proline. Otherwise, Amber's names for the canonical amino acids, DNA
+        and RNA nucleotides, ACE and NME caps, water (``WAT``), and the other
+        monatomic ions parametrized by Sage already match those in
+        ``STD_CCD_CACHE``.
+
+        The new residue names are given copies of the definitions present when
+        this method is called; patches added to the original CCD residue
+        afterwards do not apply to them.
+
+        Note that ``CYX`` residues still require a source for the disulfide
+        bond: either CONECT records, or the
+        ``guess_crosslinks_from_coordinates`` argument of
+        :py:meth:`Topology.from_pdb <openff.toolkit.Topology.from_pdb>`.
+
+        Examples
+        ========
+
+        >>> from openff.toolkit.topology.pdb import STD_CCD_CACHE
+        >>> amber_ccd_cache = STD_CCD_CACHE.with_amber_names()
+        >>> # HID is only ever protonated on ND1
+        >>> all("HE2" not in {atom.name for atom in resdef.atoms} for resdef in amber_ccd_cache["HID"])
+        True
+
+        See Also
+        ========
+        with_charmm_names
+        """
+        return self._with_force_field_names(
+            atom_name_synonyms=AMBER_ATOM_NAME_SYNONYMS,
+            residue_aliases=AMBER_RESIDUE_ALIASES,
+        )
+
+    def with_charmm_names(self) -> Self:
+        """
+        Get a copy of ``self`` that also recognises CHARMM residue and atom names.
+
+        CHARMM force fields, CHARMM-GUI, and GROMACS' CHARMM ports use their own
+        hydrogen names for many residues (for example, ``HN`` for the backbone
+        amide hydrogen, and ``HB1``/``HB2`` rather than ``HB2``/``HB3``), their
+        own terminal atom names (``HT1``-``HT3``, ``OT1``, ``OT2``, ``H5T``,
+        ``H3T``), and their own residue names for protonation states,
+        nucleotides, water, and ions. This method adds:
+
+        - Synonyms for CHARMM atom names in the canonical amino acids, the
+          DNA nucleotides, and the ``NME`` cap. Synonyms that would clash with
+          a canonical name of another atom in the same definition are skipped.
+        - ``HSD``, ``HSE``, ``HSP``: histidine protonated on ND1, NE2, or both
+        - ``CYS2``: disulfide-bonded cysteine (GROMACS); the crosslink must form
+        - ``CYM``: deprotonated cysteine
+        - ``ASPP``, ``GLUP``: protonated aspartate and glutamate
+        - ``LSN``: neutral lysine
+        - ``CT3``: N-methylamide cap (``NME`` in the CCD)
+        - ``ADE``, ``CYT``, ``GUA``, ``THY``, ``URA``: DNA or RNA nucleotides,
+          distinguished by the presence of O2'. In RNA, CHARMM's ``H2''`` and
+          ``H2'`` are the CCD's ``H2'`` and ``HO2'``.
+        - ``RA``, ``RC``, ``RG``, ``RU``: RNA nucleotides (GROMACS)
+        - ``TIP3``: water, with oxygen named ``OH2``
+        - ``SOL``: water (GROMACS), with atoms named ``OW``, ``HW1``, and ``HW2``
+        - ``SOD``, ``POT``, ``CLA``, ``LIT``, ``RUB``, ``CES``: sodium,
+          potassium, chloride, lithium, rubidium, and caesium ions
+
+        Atom name synonyms for existing residue names are added as patches, so
+        they also apply to definitions of these residues downloaded later. The
+        new residue names are given copies of the definitions present when this
+        method is called.
+
+        CHARMM's caps that are patched into the terminal residue itself (atoms
+        such as ``CAY`` and ``CY``) are not supported. CHARMM disulfides that
+        keep the ``CYS`` residue name need either CONECT records or the
+        ``guess_crosslinks_from_coordinates`` argument of
+        :py:meth:`Topology.from_pdb <openff.toolkit.Topology.from_pdb>`, as do
+        ``CYS2`` residues.
+
+        See Also
+        ========
+        with_amber_names
+        """
+        return self._with_force_field_names(
+            atom_name_synonyms=CHARMM_ATOM_NAME_SYNONYMS,
+            residue_aliases=CHARMM_RESIDUE_ALIASES,
+        )
+
+    def _with_force_field_names(
+        self,
+        atom_name_synonyms: Mapping[str, Mapping[str, tuple[str, ...]]],
+        residue_aliases: Mapping[str, tuple[_ResidueRenamer, ...]],
+    ) -> Self:
+        """
+        Copy ``self``, adding atom name synonyms and then residue name aliases.
+
+        Synonyms are added first and as patches, so that aliases of a residue
+        inherit its synonyms.
+        """
+        new = deepcopy(self)
+
+        for res_name, synonyms in atom_name_synonyms.items():
+
+            def patch(
+                resdef: ResidueDefinition,
+                synonyms: Mapping[str, tuple[str, ...]] = synonyms,
+            ) -> list[ResidueDefinition]:
+                return [_with_synonyms_without_clashes(resdef, synonyms)]
+
+            new._patches.append({res_name: patch})
+            if res_name in new._definitions:
+                new._definitions[res_name] = list(flatten(patch(resdef) for resdef in new._definitions[res_name]))
+
+        for alias_name, aliases in residue_aliases.items():
+            selected = [
+                alias.apply(resdef, alias_name)
+                for alias in aliases
+                for resdef in new[alias.ccd_name]
+                if alias.selects(resdef)
+            ]
+            if len(selected) == 0:
+                raise PabloError(
+                    f"No definitions of {', '.join(alias.ccd_name for alias in aliases)} match the chemistry of"
+                    + f" {alias_name}",
+                )
+            new._add_definitions(selected, alias_name)
+
+        return new
 
 
 # TODO: Fill in this data
