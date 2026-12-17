@@ -325,7 +325,7 @@ class EditableRdMol:
         set_hybridization: bool = True,
         symmetrize_rings: bool = True,
     ) -> None:
-        flags: SanitizeFlags = (
+        flags = SanitizeFlags(
             SanitizeFlags.SANITIZE_ADJUSTHS * bool(adjust_hs)
             | SanitizeFlags.SANITIZE_CLEANUP * bool(clean_up)
             | SanitizeFlags.SANITIZE_CLEANUPATROPISOMERS * bool(clean_up_atropoisomers)
@@ -583,7 +583,7 @@ class RdQueryBond:
         object.__setattr__(
             self,
             "_smarts",
-            self._bond.GetSmarts().replace(";", "&"),
+            self._bond.GetSmarts().replace(";", "&"),  # type: ignore[call-arg] # RDKit stub bug
         )
 
         if "," in self._smarts:

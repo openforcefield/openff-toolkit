@@ -41,6 +41,7 @@ def cif_opt_str(s: str) -> str | None:
         return None
     if s == "":
         return None
+    return s
 
 
 def cif_opt_int(s: str) -> int | None:

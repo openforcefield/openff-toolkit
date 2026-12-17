@@ -332,9 +332,8 @@ def create_pdb_residue_match_error(
         else:
             residue_msg.append(f"  {resid} ({src}): No matching residue definitions:")
 
-        collapsed_errors = _order_all_other_linkages_last(
-            _collapse_mismatches(sorted(residue_errors, key=lambda x: str(type(x)))),
-        )
+        sorted_errors: list[MismatchProtocol | SuccessfulMatch] = sorted(residue_errors, key=lambda x: str(type(x)))
+        collapsed_errors = _order_all_other_linkages_last(_collapse_mismatches(sorted_errors))
         blocks = _mismatch_blocks(collapsed_errors)
         residue_msg.extend(_format_mismatch_blocks(blocks))
         shows_bond_symbols |= any(block.uses_bond_symbols for block in blocks)

@@ -1037,14 +1037,14 @@ class _ParameterAttributeHandler:
 
             if attrib_name in indexed_mapped_attribs:
                 for idx, mapping in enumerate(attrib_value):
-                    for key, val in mapping.items():
+                    for key, val in mapping.items():  # type: ignore[union-attr]
                         attrib_name_indexed, attrib_name_mapped = attrib_name.split("_")
                         smirnoff_dict[f"{attrib_name_indexed}{idx + 1!s}_{attrib_name_mapped}{key}"] = val
             elif attrib_name in indexed_attribs:
                 for idx, val in enumerate(attrib_value):
                     smirnoff_dict[attrib_name + str(idx + 1)] = val
             elif attrib_name in mapped_attribs:
-                for key, val in attrib_value.items():
+                for key, val in attrib_value.items():  # type: ignore[union-attr]
                     smirnoff_dict[f"{attrib_name}{key!s}"] = val
             elif attrib_name == "version":
                 smirnoff_dict[attrib_name] = str(attrib_value)

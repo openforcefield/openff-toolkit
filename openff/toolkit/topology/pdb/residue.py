@@ -405,7 +405,6 @@ class ResidueDefinition:
         ):
             raise ResidueValidationError(
                 f"{self.residue_name}: Leaving atoms were specified, but there is no linking bond or crosslink",
-                self,
             )
         if len({atom.name for atom in self.atoms}) != len(self.atoms):
             raise ResidueValidationError(
@@ -570,7 +569,7 @@ class ResidueDefinition:
                         if use_substructure_atom_metadata
                         else bool(atom.metadata.get("leaving_atom"))
                     ),
-                    charge=atom.formal_charge.m_as(unit.elementary_charge),  # pyright: ignore[reportArgumentType]
+                    charge=atom.formal_charge.m_as(unit.elementary_charge),  # type: ignore[arg-type] # pyright: ignore[reportArgumentType]
                     stereo=atom.stereochemistry,
                     aromatic=atom.is_aromatic,
                 ),
@@ -692,7 +691,7 @@ class ResidueDefinition:
                         if use_substructure_atom_metadata
                         else bool(atom.metadata.get("leaving_atom"))
                     ),
-                    charge=atom.formal_charge.m_as(unit.elementary_charge),  # pyright: ignore[reportArgumentType]
+                    charge=atom.formal_charge.m_as(unit.elementary_charge),  # type: ignore[arg-type] # pyright: ignore[reportArgumentType]
                     stereo=atom.stereochemistry,
                     aromatic=atom.is_aromatic,
                 ),

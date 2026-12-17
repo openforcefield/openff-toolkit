@@ -1,6 +1,6 @@
 from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping
 from pprint import pformat
-from typing import Literal
+from typing import Literal, overload
 
 import rustworkx as rx
 
@@ -15,10 +15,25 @@ class _NoEdgeSentinel:
 
 
 class Graph[NodeT: Hashable, EdgeT: Hashable, AttrT]:
+    @overload
     def __init__(
         self,
         *,
-        attrs: AttrT = None,
+        attrs: AttrT,
+        node_count_hint: int | None = None,
+        edge_count_hint: int | None = None,
+    ): ...
+    @overload
+    def __init__(
+        self,
+        *,
+        node_count_hint: int | None = None,
+        edge_count_hint: int | None = None,
+    ): ...
+    def __init__(
+        self,
+        *,
+        attrs: AttrT = None,  # type: ignore[assignment]  # overloads guarantee AttrT is None here
         node_count_hint: int | None = None,
         edge_count_hint: int | None = None,
     ):
@@ -210,9 +225,9 @@ class Graph[NodeT: Hashable, EdgeT: Hashable, AttrT]:
     def is_connected(self) -> bool:
         return rx.is_connected(self._graph)
 
-    def desymmetrize_leaf_nodes[KeyT](
+    def desymmetrize_leaf_nodes[KeyT: Hashable](
         self,
-        key: Callable[[NodeT], KeyT] = lambda n: n,
+        key: Callable[[NodeT], KeyT] = lambda n: n,  # type: ignore[assignment, return-value]  # KeyT is NodeT when key is omitted
     ) -> "Graph[tuple[NodeT, int], EdgeT, AttrT]":
         """
         Append an integer to desymmetrize leaf nodes
@@ -277,10 +292,10 @@ def _vf2_mapping[
     ] = rx.PyGraph()
     first_comp_dict = first_labeled.compose(
         # compose type annotation is too restrictive
-        first,  # pyright: ignore[reportArgumentType]
+        first,  # type: ignore[arg-type] # pyright: ignore[reportArgumentType]
         {},
-        node_map_func=lambda x: ("FIRST", x),  # pyright: ignore[reportArgumentType]
-        edge_map_func=lambda x: ("FIRST", x),  # pyright: ignore[reportArgumentType]
+        node_map_func=lambda x: ("FIRST", x),  # type: ignore[arg-type,return-value] # pyright: ignore[reportArgumentType]
+        edge_map_func=lambda x: ("FIRST", x),  # type: ignore[arg-type,return-value] # pyright: ignore[reportArgumentType]
     )
     assert first_comp_dict == {i: i for i in range(first.num_nodes())}
     second_labeled: rx.PyGraph[
@@ -289,10 +304,10 @@ def _vf2_mapping[
     ] = rx.PyGraph()
     second_comp_dict = second_labeled.compose(
         # compose type annotation is too restrictive
-        second,  # pyright: ignore[reportArgumentType]
+        second,  # type: ignore[arg-type]# pyright: ignore[reportArgumentType]
         {},
-        node_map_func=lambda x: ("SECOND", x),  # pyright: ignore[reportArgumentType]
-        edge_map_func=lambda x: ("SECOND", x),  # pyright: ignore[reportArgumentType]
+        node_map_func=lambda x: ("SECOND", x),  # type: ignore[arg-type,return-value] # pyright: ignore[reportArgumentType]
+        edge_map_func=lambda x: ("SECOND", x),  # type: ignore[arg-type,return-value] # pyright: ignore[reportArgumentType]
     )
     assert second_comp_dict == {i: i for i in range(second.num_nodes())}
     return rx.vf2_mapping(

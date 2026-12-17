@@ -1762,7 +1762,7 @@ class Topology(Serializable):
                 format = Path(file_path.filename).suffix[1:].upper()  # pyright: ignore[reportAssignmentType, reportAttributeAccessIssue, reportUnknownMemberType, reportUnknownArgumentType]
             elif format is None or format == "":
                 format = "PDB"
-            data = PdbData.from_file_object(file_path, format=format)  # pyright: ignore[reportArgumentType]
+            data = PdbData.from_file_object(file_path, format=format)  # type: ignore[arg-type] # pyright: ignore[reportArgumentType]
         else:
             data = PdbData.from_file(file_path, format=format)  # pyright: ignore[reportArgumentType]
 

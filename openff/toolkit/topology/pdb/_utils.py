@@ -112,7 +112,7 @@ def unwrap_or_none[T](container: Iterable[T]) -> T | None:
 
 
 def sort_tuple[*Ts](tup: tuple[*Ts]) -> tuple[*Ts]:
-    return tuple(sorted(tup))  # pyright: ignore[reportArgumentType, reportUnknownVariableType, reportUnknownArgumentType]
+    return tuple(sorted(tup))  # type: ignore[return-value,arg-type] # pyright: ignore[reportArgumentType, reportUnknownVariableType, reportUnknownArgumentType]
 
 
 def flatten[T](container: Iterable[Iterable[T]]) -> Iterator[T]:
@@ -158,9 +158,18 @@ def coerce_or_leave[T, U](value: T, func: Callable[[Any], U]) -> T | U:
         return value
 
 
+@overload
+def with_neighbours[T](
+    iterable: Iterable[T],
+) -> Iterator[tuple[T | None, T, T | None]]: ...
+@overload
 def with_neighbours[T, U](
     iterable: Iterable[T],
-    default: U = None,
+    default: U,
+) -> Iterator[tuple[T | U, T, T | U]]: ...
+def with_neighbours[T, U](
+    iterable: Iterable[T],
+    default: U = None,  # type: ignore[assignment]  # overloads guarantee U is None here
 ) -> Iterator[tuple[T | U, T, T | U]]:
     """Return each element of the iterable with its neighbours.
 
@@ -258,12 +267,10 @@ def dec_hex(s: str) -> int:
 
 @overload
 def charge_int_or_none(s: str, strict: Literal[True]) -> int: ...
-
-
 @overload
-def charge_int_or_none(s: str, strict: Literal[False]) -> int | None: ...
-
-
+def charge_int_or_none(s: str, strict: Literal[False] = False) -> int | None: ...
+@overload
+def charge_int_or_none(s: str, strict: bool) -> int | None: ...
 def charge_int_or_none(s: str, strict: bool = False):
     if s == "" or s == "?":
         return 0 if strict else None
@@ -429,9 +436,9 @@ def draw_molecule(
     """
 
     # We're working in RDKit
-    try:
+    if isinstance(molecule, Molecule):
         rdmol = rdkit.Chem.rdchem.Mol(molecule.to_rdkit())
-    except AttributeError:
+    else:
         rdmol = rdkit.Chem.rdchem.Mol(molecule)
 
     # Set default for color_by_element argument
@@ -530,8 +537,8 @@ def draw_molecule(
     # color_by_element arguments
     if deemphasize_atoms:
         draw_options.setHighlightColour((255 / 255, 176 / 255, 103 / 255))
-        draw_options.continuousHighlight = False
-        draw_options.circleAtoms = False
+        draw_options.continuousHighlight = False  # type: ignore[assignment] # RDKit stub bug
+        draw_options.circleAtoms = False  # type: ignore[assignment] # RDKit stub bug
         highlight_atoms += deemphasize_atoms
         highlight_atom_colors = {} if highlight_atom_colors is None else highlight_atom_colors
         highlight_atom_colors.update({i: (0.8, 0.8, 0.8) for i in deemphasize_atoms})

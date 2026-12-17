@@ -80,6 +80,7 @@ exclude = "openff/toolkit/_tests/|openff/toolkit/data/"
 python_version = 3.12
 # would be nice to flip back to true
 warn_unused_ignores = false
+allow_redefinition = true
 warn_incomplete_stub = true
 warn_unused_configs = true
 show_error_codes = true
@@ -99,6 +100,7 @@ module = [
   "openff.units.*",
   "openmm",
   "openmm.app",
+  "openmm.app.internal.*",
   "openmm.unit",
   "parmed",
   "qcelemental",
