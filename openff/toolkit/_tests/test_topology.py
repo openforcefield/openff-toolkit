@@ -6,6 +6,7 @@ Tests for Topology
 import itertools
 import re
 import tempfile
+import warnings
 from collections import defaultdict
 from copy import deepcopy
 from io import StringIO
@@ -48,6 +49,8 @@ from openff.toolkit.topology import (
     ValenceDict,
 )
 from openff.toolkit.topology._mm_molecule import _SimpleMolecule
+from openff.toolkit.topology.pdb.exceptions import ResidueAtomSmartsInvalidError
+from openff.toolkit.topology.pdb.residue import ResidueDefinition
 from openff.toolkit.utils import (
     BASIC_CHEMINFORMATICS_TOOLKITS,
     OPENEYE_AVAILABLE,
@@ -56,8 +59,6 @@ from openff.toolkit.utils import (
     RDKitToolkitWrapper,
 )
 from openff.toolkit.utils.exceptions import (
-    AmbiguousAtomChemicalAssignment,
-    AmbiguousBondChemicalAssignment,
     AtomNotInTopologyError,
     BondNotInTopologyError,
     DuplicateUniqueMoleculeError,
@@ -68,8 +69,6 @@ from openff.toolkit.utils.exceptions import (
     MissingConformersError,
     MissingUniqueMoleculesError,
     MoleculeNotInTopologyError,
-    NonUniqueSubstructureName,
-    PDBMoleculeHasNoncontiguousAtomIndicesError,
     SubstructureAtomSmartsInvalid,
     SubstructureBondSmartsInvalid,
     UnassignedChemistryInPDBError,
@@ -128,7 +127,7 @@ def mixed_topology():
             create_ethanol(),
             _SimpleMolecule.from_molecule(create_ethanol()),
             _SimpleMolecule.from_molecule(create_ethanol()),
-        ]
+        ],
     )
 
 
@@ -717,6 +716,29 @@ class TestTopology:
             else:
                 assert roundtrip_atom.metadata["chain_id"] == "X"
 
+    @pytest.mark.parametrize(
+        ("residue_numbers", "n_residues"),
+        [
+            (("2719", "271a"), 2),
+            (("01", "1"), 1),
+            ((1, "1"), 1),
+            (("1A", "1"), 2),
+            (("0a", "a"), 2),
+        ],
+    )
+    def test_to_openmm_residue_numbers(self, residue_numbers, n_residues):
+        """Residue numbers are compared as strings, or as decimal integers when both parse as such"""
+        ethane = Molecule.from_smiles("CC")
+        for atom in ethane.atoms:
+            atom.metadata["residue_name"] = "ETH"
+            atom.metadata["residue_number"] = residue_numbers[0]
+        for atom in list(ethane.atoms)[-3:]:
+            atom.metadata["residue_number"] = residue_numbers[1]
+
+        omm_topology = Topology.from_molecules([ethane]).to_openmm()
+
+        assert omm_topology.getNumResidues() == n_residues
+
     @requires_rdkit
     def test_from_to_openmm_hierarchy_metadata(self):
         """Reproduce issue #1953"""
@@ -812,7 +834,7 @@ class TestTopology:
         with StringIO(pdb_string) as f:
             Topology.from_pdb(f)
 
-        with pytest.raises(ValueError, match=r"Unexpected type.*PDBFile"):
+        with pytest.raises(TypeError, match=r"PDBFile"):
             Topology.from_pdb(openmm.app.PDBFile(protein_path))
 
     @requires_rdkit
@@ -821,13 +843,13 @@ class TestTopology:
         top = Topology.from_pdb(get_data_file_path("proteins/TwoMol_SER_CYS.pdb"))
         assert top.molecule(0).is_isomorphic_with(
             Molecule.from_smiles(
-                "[H][O][C]([H])([H])[C@@]([H])([C](=[O])[N]([H])[C]([H])([H])[H])[N]([H])[C](=[O])[C]([H])([H])[H]"
-            )
+                "[H][O][C]([H])([H])[C@@]([H])([C](=[O])[N]([H])[C]([H])([H])[H])[N]([H])[C](=[O])[C]([H])([H])[H]",
+            ),
         )
         assert top.molecule(1).is_isomorphic_with(
             Molecule.from_smiles(
-                "[H][S][C]([H])([H])[C@@]([H])([C](=[O])[N]([H])[C]([H])([H])[H])[N]([H])[C](=[O])[C]([H])([H])[H]"
-            )
+                "[H][S][C]([H])([H])[C@@]([H])([C](=[O])[N]([H])[C]([H])([H])[H])[N]([H])[C](=[O])[C]([H])([H])[H]",
+            ),
         )
 
         expected_residues = (
@@ -879,7 +901,11 @@ class TestTopology:
 
     @requires_rdkit
     def test_from_pdb_additional_substructures(self):
-        """Test that the _additional_substructures arg is wired up correctly"""
+        """Test that the ``additional_definitions`` arg works with an old Molecule
+
+        The legacy _additional_substructures argument was removed in favour of
+        combining `ResidueDefinition.anon_from_molecule` with the new
+        ``additional_definitions`` argument. This tests that workflow."""
         with pytest.raises(UnassignedChemistryInPDBError):
             Topology.from_pdb(get_data_file_path("proteins/ace-ZZZ-gly-nme.pdb"))
 
@@ -898,7 +924,7 @@ class TestTopology:
 
         top = Topology.from_pdb(
             get_data_file_path("proteins/ace-ZZZ-gly-nme.pdb"),
-            _additional_substructures=[mol],
+            additional_definitions=[ResidueDefinition.anon_from_molecule(mol)],
         )
 
         expected_mol = Molecule.from_file(get_data_file_path("proteins/ace-ZZZ-gly-nme.sdf"))
@@ -907,17 +933,25 @@ class TestTopology:
     @requires_rdkit
     def test_from_pdb_molecule_atom_ordering_noncontiguous(self):
         """
-        Test that from_pdb correctly raises an error when the PDB atom ordering has atoms
+        Test that from_pdb correctly warns when the PDB atom ordering has atoms
         in the same molecule on noncontiguous lines.
         See https://github.com/openforcefield/openff-toolkit/issues/2093
         """
-        with pytest.raises(
-            PDBMoleculeHasNoncontiguousAtomIndicesError, match="Atom indices 23 and 48 are in molecule 0"
-        ):
-            Topology.from_pdb(get_data_file_path("proteins/split_chain.pdb"))
+        with pytest.warns(UserWarning, match="atom ordering that cannot be represented"):
+            top = Topology.from_pdb(get_data_file_path("proteins/split_chain.pdb"))
+
+        # Check for sanity by ensuring that no bonds have unreasonable geometry
+        # as the PDB file
+        # is automatically reordered
+        for mol in top.molecules:
+            for bond in mol.bonds:
+                length = np.linalg.norm(mol.conformers[0][bond.atom1_index] - mol.conformers[0][bond.atom2_index])
+                assert 0.4 < length.m_as(unit.angstrom) < 2.5
 
         # Ensure that following the prior error message's advice and naively reordering the PDB lines works
-        top = Topology.from_pdb(get_data_file_path("proteins/split_chain_reordered.pdb"))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            top = Topology.from_pdb(get_data_file_path("proteins/split_chain_reordered.pdb"))
 
         # Check for sanity by ensuring that no bonds have unreasonable geometry
         for mol in top.molecules:
@@ -952,7 +986,8 @@ class TestTopology:
         - converted OpenMM quantity
         """
         topology = Topology.from_pdb(
-            get_data_file_path("systems/test_systems/1_ethanol.pdb"), unique_molecules=[Molecule.from_smiles("CCO")]
+            get_data_file_path("systems/test_systems/1_ethanol.pdb"),
+            unique_molecules=[Molecule.from_smiles("CCO")],
         )
         positions_angstrom = topology.get_positions().to("angstrom")
 
@@ -982,7 +1017,8 @@ class TestTopology:
         Checks if fileformat specifier is indpendent of upper/lowercase
         """
         topology = Topology.from_pdb(
-            get_data_file_path("systems/test_systems/1_ethanol.pdb"), unique_molecules=[Molecule.from_smiles("CCO")]
+            get_data_file_path("systems/test_systems/1_ethanol.pdb"),
+            unique_molecules=[Molecule.from_smiles("CCO")],
         )
         positions = topology.get_positions().to("angstrom")
 
@@ -1002,7 +1038,8 @@ class TestTopology:
         Checks for invalid file format
         """
         topology = Topology.from_pdb(
-            get_data_file_path("systems/test_systems/1_ethanol.pdb"), unique_molecules=[Molecule.from_smiles("CCO")]
+            get_data_file_path("systems/test_systems/1_ethanol.pdb"),
+            unique_molecules=[Molecule.from_smiles("CCO")],
         )
         positions = topology.get_positions().to("angstrom")
 
@@ -1033,7 +1070,8 @@ class TestTopology:
         topology.add_molecule(create_ethanol())
         topology.add_molecule(create_reversed_ethanol())
         mol = Topology.from_pdb(
-            get_data_file_path("systems/test_systems/1_ethanol.pdb"), unique_molecules=[Molecule.from_smiles("CCO")]
+            get_data_file_path("systems/test_systems/1_ethanol.pdb"),
+            unique_molecules=[Molecule.from_smiles("CCO")],
         ).molecule(0)
         positions = mol.conformers[0]
         # Make up coordinates for the second ethanol by translating the first by 10 angstroms (note that this will
@@ -1074,7 +1112,8 @@ class TestTopology:
         Checks that a file-like object can be written to (vs a path or str)
         """
         topology = Topology.from_pdb(
-            get_data_file_path("systems/test_systems/1_ethanol.pdb"), unique_molecules=[Molecule.from_smiles("CCO")]
+            get_data_file_path("systems/test_systems/1_ethanol.pdb"),
+            unique_molecules=[Molecule.from_smiles("CCO")],
         )
         positions = topology.get_positions()
 
@@ -1103,7 +1142,8 @@ class TestTopology:
         Checks that to_file can take positions from the topology
         """
         topology = Topology.from_pdb(
-            get_data_file_path("systems/test_systems/1_ethanol.pdb"), unique_molecules=[Molecule.from_smiles("CCO")]
+            get_data_file_path("systems/test_systems/1_ethanol.pdb"),
+            unique_molecules=[Molecule.from_smiles("CCO")],
         )
 
         count = 1
@@ -1343,7 +1383,10 @@ class TestTopology:
         Test that to_openmm preserves atom names that are unique per-residue by default
         """
         # Create a topology from a capped dialanine
-        off_topology = Topology.from_pdb(get_data_file_path("proteins/MainChain_ALA_ALA.pdb"))
+        off_topology = Topology.from_pdb(
+            get_data_file_path("proteins/MainChain_ALA_ALA.pdb"),
+            use_canonical_names=True,
+        )
 
         # Remove atom names from some residues, make others have duplicate atom names
         ace, ala1, ala2, nme = off_topology.hierarchy_iterator("residues")
@@ -1389,7 +1432,10 @@ class TestTopology:
         Test that to_openmm preserves atom names that are unique per-residue by default
         """
         # Create a topology from a capped dialanine
-        off_topology = Topology.from_pdb(get_data_file_path("proteins/MainChain_ALA_ALA.pdb"))
+        off_topology = Topology.from_pdb(
+            get_data_file_path("proteins/MainChain_ALA_ALA.pdb"),
+            use_canonical_names=True,
+        )
 
         # Remove atom names from some residues, make others have duplicate atom names
         ace, ala1, ala2, nme = off_topology.hierarchy_iterator("residues")
@@ -1647,7 +1693,7 @@ class TestTopologyVisaulization:
         topology = Topology.from_pdb(
             get_data_file_path(
                 "systems/test_systems/T4_lysozyme_water_ions.pdb",
-            )
+            ),
         )
 
         assert isinstance(topology.visualize(), nglview.NGLWidget)
@@ -1768,7 +1814,7 @@ class TestTopologyHierarchyIterators:
         protein_path = get_data_file_path("proteins/ace-ala-nh2.pdb")
 
         topology = Topology.from_pdb(protein_path)
-        molecule = Molecule.from_polymer_pdb(protein_path)
+        molecule = topology.molecule(0)
 
         assert hasattr(topology, "residues")
 
@@ -2124,7 +2170,7 @@ class TestTopologyPositions:
                 methane,
                 *[water] * 2,
                 *[water_emptyconfs] * 2,
-            ]
+            ],
         )
 
         # Generate positions deterministically
@@ -2300,86 +2346,97 @@ class TestTopologyPositions:
 
 @requires_rdkit
 class TestTopologyFromPdbCustomSubstructures:
+    def additional_definitions_from_substructs(self, substructs: dict[str, list[str]]) -> list[ResidueDefinition]:
+        return [
+            ResidueDefinition._anon_from_smarts(smarts, description=name)
+            for name, smarts_list in (substructs or {}).items()
+            for smarts in smarts_list
+        ]
+
     def test_atomic_num_spec(self):
         with pytest.raises(SubstructureAtomSmartsInvalid):
             PE_substructs = {
-                "PE": ["[CD4+0:9](-[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]"]
+                "PE": [
+                    "[CD4+0:9](-[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]",
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[#1D1+0:8])-[*:1]",
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[#1D1+0:1]",
+                ],
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_monomer_connectivity(self):
         with pytest.raises(SubstructureAtomSmartsInvalid):
             PE_substructs = {
                 "PE": [
-                    "[#6D3+0:9](-[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]"
-                ]
+                    "[#6D3+0:9](-[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]",
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[#1D1+0:8])-[*:1]",
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[#1D1+0:1]",
+                ],
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_formal_charge_spec(self):
         with pytest.raises(SubstructureAtomSmartsInvalid):
             PE_substructs = {
-                "PE": ["[#6D4+0:9](-[#1D1+0:10])(-[#1D1+0:11])(-[#6D4:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]"]
+                "PE": [
+                    "[#6D4+0:9](-[#1D1+0:10])(-[#1D1+0:11])(-[#6D4:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]",
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[#1D1+0:8])-[*:1]",
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[#1D1+0:1]",
+                ]
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_bond_type_spec(self):
         with pytest.raises(SubstructureBondSmartsInvalid):
             PE_substructs = {
                 "PE": [
-                    "[#6D4+0:9](~[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]"
-                ]
+                    "[#6D4+0:9](~[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]",
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[#1D1+0:8])-[*:1]",
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[#1D1+0:1]",
+                ],
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
-            )
-
-    def test_duplicate_monomers(self):
-        with pytest.raises(NonUniqueSubstructureName):
-            PE_substructs = {
-                "LEU": [
-                    "[#6D4+0:9](-[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]"
-                ]
-            }
-            Topology.from_pdb(
-                get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_ambiguous_bond_info_check(self):
-        with pytest.raises(AmbiguousBondChemicalAssignment):
+        with pytest.raises(SubstructureAtomSmartsInvalid):
             PE_substructs = {
                 "PE": [
                     "[#6D4+0:9](-[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]",
                     "[#6D4+0:9](-[#1D1+0:10])(-[#1D1+0:11])(=[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]",
-                ]
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[#1D1+0:8])-[*:1]",
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[#1D1+0:1]",
+                ],
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_ambiguous_formal_charge_check(self):
-        with pytest.raises(AmbiguousAtomChemicalAssignment):
+        with pytest.raises(ResidueAtomSmartsInvalidError):
             PE_substructs = {
                 "PE": [
                     "[#6D4+0:9](-[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+0:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]",
                     "[#6D4+0:9](-[#1D1+0:10])(-[#1D1+0:11])(-[#6D4+1:12](-[#1D1+0:13])(-[#1D1+0:14])-[*:15])-[*:16]",
-                ]
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[#1D1+0:8])-[*:1]",
+                    "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[#1D1+0:1]",
+                ],
             }
             Topology.from_pdb(
                 get_data_file_path("systems/test_systems/PE.pdb"),
-                _custom_substructures=PE_substructs,
+                additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
             )
 
     def test_successful_PE_loading(self):
@@ -2388,11 +2445,11 @@ class TestTopologyFromPdbCustomSubstructures:
                 "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[*:1]",
                 "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[#1D1+0:8])-[*:1]",
                 "[#6D4+0:2](-[#1D1+0:3])(-[#1D1+0:4])(-[#6D4+0:5](-[#1D1+0:6])(-[#1D1+0:7])-[*:8])-[#1D1+0:1]",
-            ]
+            ],
         }
         Topology.from_pdb(
             get_data_file_path("systems/test_systems/PE.pdb"),
-            _custom_substructures=PE_substructs,
+            additional_definitions=self.additional_definitions_from_substructs(PE_substructs),
         )
 
     def test_symmetrical_group_COO(self):

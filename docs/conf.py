@@ -46,6 +46,8 @@ extensions = [
     "openff_sphinx_theme",
     "myst_nb",
     # "myst_parser",
+    "hoverxref.extension",
+    "sphinx_paramlinks",
 ]
 
 # Autodoc settings
@@ -119,10 +121,15 @@ myst_enable_extensions = [
 myst_heading_anchors = 4
 
 # Myst NB settings
-# Never execute notebooks - this should be done by CI
+# Never execute .ipynb notebooks - this should be done by CI
 # Output is stored in the notebook itself
 # Remember `Widgets -> Save Notebook Widget State` in the notebook.
-nb_execution_mode = "off"
+# .Rmd files and other non-ipynb notebooks are executed as they are rich docs,
+# not examples.
+nb_execution_mode = "force"
+nb_execution_excludepatterns = ["*.ipynb"]
+# Add the Rmd format
+nb_custom_formats = {".Rmd": ["jupytext.reads", {"fmt": "Rmd"}]}
 
 # sphinx-notfound-page
 # https://github.com/readthedocs/sphinx-notfound-page

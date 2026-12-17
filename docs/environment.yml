@@ -12,6 +12,7 @@ dependencies:
     - docutils
     - sphinx-notfound-page
     - sphinx=6
+    - jupytext
     # conda build dependencies
     - python =3.12
     - setuptools
@@ -26,9 +27,11 @@ dependencies:
     - openff-utilities
     - cachetools
     - python-constraint2
+    - gemmi >=0.6.5
+    - rustworkx >=0.13.2
     - mdtraj
     - qcportal
-    - nglview
+    - nglview ==3.0.8
     # Serialization: Should these be optional?
     - toml
     - bson
@@ -39,3 +42,5 @@ dependencies:
     # Theme
     - pip:
         - git+https://github.com/openforcefield/openff-sphinx-theme.git@main
+        - sphinx-hoverxref
+        - sphinx-paramlinks

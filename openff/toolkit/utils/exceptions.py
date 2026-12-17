@@ -423,6 +423,8 @@ class WrongShapeError(OpenFFToolkitException):
 class UnassignedChemistryInPDBError(OpenFFToolkitException, ValueError):
     """
     Error raised when a bond or atom in a polymer could not be assigned chemical information.
+
+    **DEPRECATED:** Use openff.toolkit.topology.pdb.PdbResidueMatchError
     """
 
     def __init__(
@@ -764,3 +766,7 @@ class AmbiguousBondChemicalAssignment(OpenFFToolkitException):
 
 class BadMoleculeAssumptionError(OpenFFToolkitException):
     """Exception raised when a molecule violates assumptions made by the OpenFF Toolkit's implementation"""
+
+
+class RemovedAPIPointError(OpenFFToolkitException):
+    """Exception raised when a removed API point is used"""

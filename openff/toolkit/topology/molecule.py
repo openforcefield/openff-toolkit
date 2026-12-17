@@ -70,8 +70,8 @@ from openff.toolkit.utils.exceptions import (
     MissingConformersError,
     MissingPartialChargesError,
     MoleculeParseError,
-    MultipleMoleculesInPDBError,
     RemapIndexError,
+    RemovedAPIPointError,
     SmilesParsingError,
     UnsupportedFileTypeError,
 )
@@ -3881,8 +3881,7 @@ class FrozenMolecule(Serializable):
                 elif file_format == "PDB" and RDKitToolkitWrapper.is_available():
                     msg += (
                         "RDKit can not safely read PDBs on their own. Information about bond order and aromaticity "
-                        "is likely to be lost. PDBs can be used along with a valid smiles string with RDKit using "
-                        "the constructor Molecule.from_pdb_and_smiles(file_path, smiles)"
+                        "is likely to be lost. PDBs can be loaded using Topology.from_pdb(file_path)"
                     )
 
                 raise NotImplementedError(msg)
@@ -3896,10 +3895,7 @@ class FrozenMolecule(Serializable):
                     f"formats for this toolkit are {toolkit.toolkit_file_read_formats}."
                 )
                 if toolkit.toolkit_name == "The RDKit" and file_format == "PDB":
-                    msg += (
-                        "RDKit can however read PDBs with a valid smiles string using the "
-                        "Molecule.from_pdb_and_smiles(file_path, smiles) constructor"
-                    )
+                    msg += "PDBs can be loaded using Topology.from_pdb(file_path)"
                 raise NotImplementedError(msg)
         else:
             raise InvalidToolkitRegistryError(
@@ -3934,135 +3930,13 @@ class FrozenMolecule(Serializable):
         return mols
 
     @classmethod
-    @requires_package("openmm")
-    def from_polymer_pdb(
-        cls: type[FM],
-        file_path: str | pathlib.Path | TextIO,
-        toolkit_registry=GLOBAL_TOOLKIT_REGISTRY,
-        name: str = "",
-    ) -> FM:
+    def from_polymer_pdb(cls, *args, **kwargs):
+        """REMOVED: Use ``Topology.from_pdb`` instead
+
+        >>> from openff.toolkit import Topology
+        >>> molecule = Topology.from_pdb("openff/toolkit/data/pdb_tests/1UAO.pdb").molecule(0)
         """
-        Loads a polymer from a PDB file.
-
-        Also see :py:meth:`Topology.from_multicomponent_pdb`, which can do
-        everything this method can and more.
-
-        Currently only supports proteins with canonical amino acids that are
-        either uncapped or capped by ACE/NME groups, but may later be extended
-        to handle other common polymers, or accept user-defined polymer
-        templates. Only one polymer chain may be present in the PDB file, and it
-        must be the only molecule present.
-
-        Connectivity and bond orders are assigned by matching SMARTS codes for
-        the supported residues against atom names. The PDB file must include
-        all atoms with the correct standard atom names described in the
-        `PDB Chemical Component Dictionary <https://www.wwpdb.org/data/ccd>`_.
-        Residue names are used to assist trouble-shooting failed assignments,
-        but are not used in the actual assignment process.
-
-        Metadata such as residues, chains, and atom names are recorded in the
-        ``Atom.metadata`` attribute, which is a dictionary mapping from
-        strings like "residue_name" to the appropriate value. ``from_polymer_pdb``
-        returns a molecule that can be iterated over with the ``.residues`` and
-        ``.chains`` attributes, as well as the usual ``.atoms``.
-
-        Parameters
-        ----------
-        file_path
-            PDB information to be passed to OpenMM PDBFile object for loading
-        toolkit_registry = ToolkitWrapper or ToolkitRegistry. Default = None
-            Either a ToolkitRegistry, ToolkitWrapper
-        name
-            An optional name for the output molecule
-
-        Returns
-        -------
-        molecule
-
-        Raises
-        ------
-
-        UnassignedChemistryInPDBError
-            If an atom or bond could not be assigned; the exception will
-            provide a detailed diagnostic of what went wrong.
-
-        MultipleMoleculesInPDBError
-            If all atoms and bonds could be assigned, but the PDB includes
-            multiple chains or molecules.
-
-        """
-        import io
-
-        import openmm.unit as openmm_unit
-        from openmm.app import PDBFile
-
-        warnings.warn(
-            "`Molecule.from_polymer_pdb` is deprecated in favor of `Topology.from_pdb`, the recommended "
-            "method for loading PDB files. This method will be removed in a future release of the OpenFF Toolkit.",
-            MoleculeDeprecationWarning,
-            stacklevel=2,
-        )
-
-        if isinstance(toolkit_registry, ToolkitWrapper):
-            toolkit_registry = ToolkitRegistry([type(toolkit_registry)])
-
-        if isinstance(file_path, str | io.TextIOWrapper):
-            pass
-        elif isinstance(file_path, pathlib.Path):
-            file_path = file_path.as_posix()
-        else:
-            raise ValueError(f"Unexpected type {type(file_path)}")
-
-        pdb = PDBFile(file_path)
-
-        # Kludgy fix for the fact that RDKitToolkitWrapper uses new substructure spec.
-        # Hopefully this will be short-lived as we can deprecate this method entirely in favor of
-        # Topology.from_pdb, which only uses the RDKit backend.
-        resolved_method = toolkit_registry.resolve("_polymer_openmm_topology_to_offmol")
-        if "RDKit" in str(resolved_method):
-            substructure_file_path = get_data_file_path(
-                "proteins/aa_residues_substructures_explicit_bond_orders_with_caps_explicit_connectivity.json"
-            )
-        else:
-            substructure_file_path = get_data_file_path(
-                "proteins/aa_residues_substructures_explicit_bond_orders_with_caps.json"
-            )
-
-        with open(substructure_file_path) as subfile:
-            substructure_dictionary = json.load(subfile)
-
-        offmol = toolkit_registry.call(
-            "_polymer_openmm_topology_to_offmol",
-            cls,
-            pdb.topology,
-            substructure_dictionary,
-        )
-
-        coords = Quantity(
-            np.array([[*vec3.value_in_unit(openmm_unit.angstrom)] for vec3 in pdb.getPositions()]),
-            unit.angstrom,
-        )
-        offmol.add_conformer(coords)
-        offmol = toolkit_registry.call("_assign_aromaticity_and_stereo_from_3d", offmol)
-        for i, atom in enumerate(pdb.topology.atoms()):
-            offmol.atoms[i].name = atom.name
-            offmol.atoms[i].metadata["residue_name"] = atom.residue.name
-            offmol.atoms[i].metadata["residue_number"] = atom.residue.id
-            offmol.atoms[i].metadata["insertion_code"] = atom.residue.insertionCode
-            offmol.atoms[i].metadata["chain_id"] = atom.residue.chain.id
-        offmol.add_default_hierarchy_schemes()
-
-        if offmol._has_multiple_molecules():
-            raise MultipleMoleculesInPDBError(
-                "This PDB has multiple molecules. The OpenFF Toolkit requires "
-                + "that only one molecule is present in a PDB. Try splitting "
-                + "each molecule into its own PDB with another tool, and "
-                + "load any small molecules with Molecule.from_pdb_and_smiles."
-            )
-
-        offmol.name = name
-
-        return offmol
+        raise RemovedAPIPointError("REMOVED: Use Topology.from_pdb(file_path).molecule(0) instead")
 
     def _has_multiple_molecules(self) -> bool:
         import networkx as nx
@@ -4761,56 +4635,24 @@ class FrozenMolecule(Serializable):
 
     @classmethod
     @RDKitToolkitWrapper.requires_toolkit()
-    def from_pdb_and_smiles(
-        cls: type[FM],
-        file_path,
-        smiles,
-        allow_undefined_stereo: bool = False,
-        name: str = "",
-    ) -> FM:
+    def from_pdb_and_smiles(cls, *args, **kwargs):
+        """REMOVED: Use ``Topology.from_pdb`` instead
+
+        >>> from openff.toolkit import Topology
+        >>> from openff.toolkit.topology.pdb import ResidueDefinition
+        >>> smiles = ["CCCCO"]
+        >>> molecule = Topology.from_pdb(
+        ...     "openff/toolkit/data/pdb_tests/two_butanols.pdb",
+        ...     additional_definitions=[ResidueDefinition.anon_from_smiles(s) for s in smiles]
+        ... ).molecule(0)
         """
-        Create a Molecule from a pdb file and a SMILES string using RDKit.
-
-        Requires RDKit to be installed.
-
-        The molecule is created and sanitised based on the SMILES string, we then find a mapping
-        between this molecule and one from the PDB based only on atomic number and connections.
-        The SMILES molecule is then reindexed to match the PDB, the conformer is attached, and the
-        molecule returned.
-
-        Note that any stereochemistry in the molecule is set by the SMILES, and not the coordinates
-        of the PDB.
-
-        Parameters
-        ----------
-        file_path
-            PDB file path
-        smiles
-            a valid smiles string for the pdb, used for stereochemistry, formal charges, and bond order
-        allow_undefined_stereo
-            If false, raises an exception if SMILES contains undefined stereochemistry.
-        name
-            An optional name for the output molecule
-
-        Returns
-        --------
-        molecule
-            An OFFMol instance with ordering the same as used in the PDB file.
-
-        Raises
-        ------
-        InvalidConformerError
-            If the SMILES and PDB molecules are not isomorphic.
-        """
-        warnings.warn(
-            "`Molecule.from_pdb_and_smiles` is deprecated in favor of `Topology.from_pdb`, the recommended "
-            "method for loading PDB files. This method will be removed in a future release of the OpenFF Toolkit.",
-            MoleculeDeprecationWarning,
-            stacklevel=2,
+        raise RemovedAPIPointError(
+            "REMOVED: Use Topology.from_pdb instead as follows:\n"
+            + "Topology.from_pdb(\n"
+            + "    <file_path>,\n"
+            + "    additional_definitions=[ResidueDefinition.anon_from_smiles(s) for s in smiles]\n"
+            + ").molecule(0)\n",
         )
-
-        toolkit = RDKitToolkitWrapper()
-        return toolkit.from_pdb_and_smiles(file_path, smiles, allow_undefined_stereo, _cls=cls, name=name)
 
     def canonical_order_atoms(self, toolkit_registry=GLOBAL_TOOLKIT_REGISTRY):
         """
