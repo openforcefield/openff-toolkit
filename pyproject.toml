@@ -103,6 +103,7 @@ module = [
   "openmm.app.internal.*",
   "openmm.unit",
   "parmed",
+  "pdbfixer",
   "qcelemental",
   "rdkit",
   "rdkit.Chem",

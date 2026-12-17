@@ -6,7 +6,7 @@ import os
 os.chdir('structures/')
 ```
 
-Unlike all other PDB loading tools we know about, Pablo exposes its library of known residues to the user for inspection, modification, and even replacement at runtime. This can be done with the [`residue_library`] argument to [`topology_from_pdb`]. `residue_library` takes a mapping from residue IDs to a list of residue definitions (see [](#chapter:resdef)). All of these definitions are matched against any residue with that ID, and all that do match must have consistent chemistry --- Pablo would rather raise an error than provide ambiguous chemistry.
+Unlike all other PDB loading tools we know about, Pablo exposes its library of known residues to the user for inspection, modification, and even replacement at runtime. This can be done with the [`residue_library`] argument to [`Topology.from_pdb`]. `residue_library` takes a mapping from residue IDs to a list of residue definitions (see [](#chapter:resdef)). All of these definitions are matched against any residue with that ID, and all that do match must have consistent chemistry --- Pablo would rather raise an error than provide ambiguous chemistry.
 
 The fact that a residue library admits multiple residue definitions for each name allows alternate protonation states and even resonance forms to be included in a residue library. Matches are considered chemically consistent if they have identical elements, connectivity, and net formal charge, so if multiple resonance forms match and are chemically consistent than the first one is used. Only a few residues have alternative protonation states in the default library, so the user will often need to augment it --- thankfully, this is [easy](#protonation-states).
 
@@ -38,13 +38,14 @@ my_residue_library = STD_CCD_CACHE.with_([
 ])
 ```
 
-We'll see how to make custom definitions in the next chapter! Like the other `CcdCache.with_*()` methods, they return the modified `CcdCache` rather than modify it in place. This both preserves the original library and allows calls to be chained and used directly in calls to [`topology_from_pdb`]:
+We'll see how to make custom definitions in the next chapter! Like the other `CcdCache.with_*()` methods, they return the modified `CcdCache` rather than modify it in place. This both preserves the original library and allows calls to be chained and used directly in calls to [`Topology.from_pdb`]:
 
 <!--TODO: Make this more visual (actually generate the file?) -->
 ```{python}
-from openff.toolkit.topology.pdb import STD_CCD_CACHE, topology_from_pdb, ResidueDefinition
+from openff.toolkit import Topology
+from openff.toolkit.topology.pdb import STD_CCD_CACHE, ResidueDefinition
 
-topology = topology_from_pdb(
+topology = Topology.from_pdb(
     "nh3_tip5p.pdb",
     residue_library=(
         STD_CCD_CACHE
@@ -149,7 +150,8 @@ Some patch functions used by the default library are found in the [](openff.tool
 The simplest residue library is a dictionary:
 
 ```{python}
-from openff.toolkit.topology.pdb import topology_from_pdb, ResidueDefinition
+from openff.toolkit import Topology
+from openff.toolkit.topology.pdb import ResidueDefinition
 from openff.toolkit.topology.pdb.chem import PEPTIDE_BOND
 
 reslib = {
@@ -171,14 +173,14 @@ reslib = {
 You can read more about defining new residues in [](#chapter:resdef) and the [`ResidueDefinition`] reference. This minimal residue library would be sufficient to load polyglycines of arbitrary length, as long as they have neutral termini:
 
 ```{python}
-topology_from_pdb("polygly.pdb", residue_library=reslib).visualize()
+Topology.from_pdb("polygly.pdb", residue_library=reslib).visualize()
 ```
 
 Of course, the default residue library would have no problem with this PDB file. Pablo gives you complete control over the chemistry that it interprets.
 
 You can also define a completely custom instance of [`CcdCache`]; this is described in [](#chapter:ccdcache).
 
-[`residue_library`]: openff.toolkit.topology.pdb.topology_from_pdb.params.residue_library
+[`residue_library`]: openff.toolkit.topology.Topology.from_pdb.params.residue_library
 [`ResidueDefinition`]: openff.toolkit.topology.pdb.ResidueDefinition
 [`STD_CCD_CACHE`]: openff.toolkit.topology.pdb.STD_CCD_CACHE
 [`CcdCache`]: openff.toolkit.topology.pdb.ccd.CcdCache
@@ -191,4 +193,4 @@ You can also define a completely custom instance of [`CcdCache`]; this is descri
 [`with_vsite_water`]: openff.toolkit.topology.pdb.ccd.CcdCache.with_vsite_water
 [`ResidueDefinition.with_synonyms`]: openff.toolkit.topology.pdb.ResidueDefinition.with_synonyms
 [`with_patch`]: openff.toolkit.topology.pdb.ccd.CcdCache.with_patch
-[`topology_from_pdb`]: openff.toolkit.topology.pdb.topology_from_pdb
+[`Topology.from_pdb`]: openff.toolkit.topology.Topology.from_pdb

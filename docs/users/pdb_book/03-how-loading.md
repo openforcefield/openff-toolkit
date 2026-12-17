@@ -17,8 +17,8 @@ Chemical information is therefore built up by combining information in the PDB f
 In all cases, all sources of chemical information must agree, so that there is no ambiguity about what chemical is intended. Two sources of chemical information agree if they would generate molecules with identical connectivity, elements, and net formal charge. Note that this means that the resonance form produced is arbitrary and depends on the order of residue definitions in the library.
 
 [`Topology`]: #openff.toolkit.topology.Topology
-[residue library]: #openff.toolkit.topology.pdb.topology_from_pdb.params.residue_library
-[additional definitions]: #openff.toolkit.topology.pdb.topology_from_pdb.params.additional_definitions
+[residue library]: #openff.toolkit.topology.Topology.from_pdb.params.residue_library
+[additional definitions]: #openff.toolkit.topology.Topology.from_pdb.params.additional_definitions
 
 ## PDBx/mmCIF files
 

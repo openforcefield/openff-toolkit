@@ -8,34 +8,35 @@ os.chdir('structures/')
 
 Pablo tries its best to make it as easy as possible (but no easier) to get complete chemical information out of a PDB file. This is a surprisingly hard problem; see [](#chapter:why-pablo). Fortunately, most ordinary use cases are easy!
 
-The function used to load all files in Pablo is [`topology_from_pdb`]. Many PDB files using standard atom and residue names "just work" in Pablo, as long as they aren't missing any atoms:
+The function used to load all files in Pablo is [`Topology.from_pdb`]. Many PDB files using standard atom and residue names "just work" in Pablo, as long as they aren't missing any atoms:
 
 ```{python}
-from openff.toolkit.topology.pdb import topology_from_pdb
+from openff.toolkit import Topology
 
-topology = topology_from_pdb("2hi7_prepared.pdb")
+topology = Topology.from_pdb("2hi7_prepared.pdb")
 topology.visualize()
 ```
 
 Even files that include ligands can load automatically, as long as the ligands have all their atoms and are named in the "standard" PDB way (according to the CCD) - we just need to tell Pablo that it can implicitly access the internet:
 
 ```{python}
-from openff.toolkit.topology.pdb import topology_from_pdb, STD_CCD_CACHE
+from openff.toolkit.topology.pdb import STD_CCD_CACHE
+from openff.toolkit import Topology
 
 STD_CCD_CACHE.auto_download = True
 
-topology = topology_from_pdb("1c9h_prepared.pdb")
+topology = Topology.from_pdb("1c9h_prepared.pdb")
 topology.visualize()
 ```
 
-[`topology_from_pdb`] can also load from file-like objects. 1A4T is a rare example of a PDB file from the PDB that is chemically complete and can load without modification:
+[`Topology.from_pdb`] can also load from file-like objects. 1A4T is a rare example of a PDB file from the PDB that is chemically complete and can load without modification:
 
 ```{python}
 from urllib.request import urlopen
-from openff.toolkit.topology.pdb import topology_from_pdb
+from openff.toolkit import Topology
 
 with urlopen("https://files.rcsb.org/download/1A4T.pdb") as pdb_file_object:
-    topology = topology_from_pdb(pdb_file_object)
+    topology = Topology.from_pdb(pdb_file_object)
 topology.visualize()
 ```
 
@@ -47,9 +48,10 @@ this fresh-from-the-PDB file issues a warning.
 Non-standard molecules can be loaded by providing the chemical information that Pablo doesn't know about. This works regardless of what the atoms in the molecule are named or what residues they're in, as long as they have CONECT records and elements. `5ap1_nosol.pdb`, for instance, includes a non-standard ligand, and so needs a little extra help:
 
 ```{python}
-from openff.toolkit.topology.pdb import topology_from_pdb, ResidueDefinition
+from openff.toolkit.topology.pdb import ResidueDefinition
+from openff.toolkit import Topology
 
-topology = topology_from_pdb(
+topology = Topology.from_pdb(
     "5ap1_prepared.pdb",
     additional_definitions=[
         ResidueDefinition.anon_from_smiles(
@@ -86,6 +88,6 @@ from openff.toolkit.topology.pdb import STD_CCD_CACHE
 Note that since we only provide suport of CCD-compliant atom/residue names, some naming conventions in common use are not supported out of the box. Pablo's modular design and replaceable residue library makes it easy to write (and distribute!) your own residue library for alternative naming schemes such as Amber's.
 
 
-[`topology_from_pdb`]: openff.toolkit.topology.pdb.topology_from_pdb
-[`additional_definitions`]: openff.toolkit.topology.pdb.topology_from_pdb.params.additional_definitions
+[`Topology.from_pdb`]: openff.toolkit.topology.Topology.from_pdb
+[`additional_definitions`]: openff.toolkit.topology.Topology.from_pdb.params.additional_definitions
 [Chemical Component Dictionary]: https://www.wwpdb.org/data/ccd

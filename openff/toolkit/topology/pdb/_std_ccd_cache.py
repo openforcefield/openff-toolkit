@@ -75,6 +75,13 @@ def _construct_std_ccd_cache(
                     "WAT",
                 ).with_synonyms({"H1": ["1H"], "H2": ["2H"]}),
             ],
+            "SOL": [
+                ResidueDefinition.from_smiles(
+                    "[H:2][O:1][H:3]",
+                    {1: "OW", 2: "HW1", 3: "HW2"},
+                    "SOL",
+                ),
+            ],
             # Maestro NME:
             "NMA": [
                 ResidueDefinition.from_smiles(

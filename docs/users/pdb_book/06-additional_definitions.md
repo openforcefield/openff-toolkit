@@ -1,7 +1,7 @@
 (chapter:additional_definitions)=
 # `additional_definitions`: Residue-free chemical templates
 
-The [`additional_definitions`] argument of the `topology_from_pdb` function is the easiest way to tell Pablo about new chemistries. It performs matches to PDB files by directly comparing chemistry, without considering residue or atom names. This allows it to match in several cases where the residue library fails:
+The [`additional_definitions`] argument of the `Topology.from_pdb` function is the easiest way to tell Pablo about new chemistries. It performs matches to PDB files by directly comparing chemistry, without considering residue or atom names. This allows it to match in several cases where the residue library fails:
 
 1. Residue definitions that stretch across residue boundaries
 2. When atom names are unknown, missing, or inconsistent
@@ -18,4 +18,4 @@ Definitions in [`additional_definitions`] are often specified as anonymous defin
 
 `additional_definitions` has one more catch: it can only *add information* to *unknown* atoms and bonds, and can never *disambiguate* matches from the residue library. This is a check against getting the wrong chemistry by accident!
 
-[`additional_definitions`]: openff.toolkit.topology.pdb.topology_from_pdb.params.additional_definitions
+[`additional_definitions`]: openff.toolkit.topology.Topology.from_pdb.params.additional_definitions

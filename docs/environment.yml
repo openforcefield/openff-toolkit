@@ -27,6 +27,8 @@ dependencies:
     - openff-utilities
     - cachetools
     - python-constraint2
+    - gemmi >=0.6.5
+    - rustworkx >=0.13.2
     - mdtraj
     - qcportal
     - nglview ==3.0.8

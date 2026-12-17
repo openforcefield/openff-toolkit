@@ -4,7 +4,7 @@ from sys import argv
 from openmm.app import PDBFile
 from pdbfixer import PDBFixer
 
-from openff.toolkit.topology.pdb import topology_from_pdb
+from openff.toolkit import Topology
 
 fname = argv[1]
 
@@ -20,7 +20,7 @@ with StringIO() as f:
 
     f.seek(0)
 
-    top = topology_from_pdb(f)
+    top = Topology.from_pdb(f)
 
 pos = top.get_positions()
 pos -= pos.mean(axis=0)

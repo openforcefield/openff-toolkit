@@ -31,11 +31,11 @@ A typical residue definition consists of the following information:
 
 This information is stored in the attributes of the [`ResidueDefinition`], [`AtomDefinition`] and [`BondDefinition`] classes.
 
-Usually, the easiest way to construct a residue definition is to use one of the [constructor methods], which we'll detail in the next section. As a result, this section won't cover every attribute in detail --- instead, we'll focus on a high-level, operational overview. But the details are in the class docstrings and can be viewed in the [API docs](openff.toolkit.topology.pdb.residue)!
+Usually, the easiest way to construct a residue definition is to use one of the [constructor methods], which we'll detail in the next section. As a result, this section won't cover every attribute in detail --- instead, we'll focus on a high-level, operational overview. But the details are in the class docstrings and can be viewed in the [API docs](topology.md#PDB loader)!
 
 ### Bonds
 
-It's usually not required to specify bonds by hand, as the constructor methods produce them automatically, and the most common linking bonds and crosslinks are specified in the [`openff.toolkit.topology.pdb.chem`] module. But there are some concepts that are shared between bonds, links, and crosslinks, so we'll briefly explain them here.
+It's usually not required to specify bonds by hand, as the constructor methods produce them automatically, and the most common linking bonds and crosslinks are specified in the `openff.toolkit.topology.pdb.chem` module. But there are some concepts that are shared between bonds, links, and crosslinks, so we'll briefly explain them here.
 
 Each bond in the residue is defined by a [`BondDefinition`] object. Bonds are specified as two atom names, plus some chemical information. These atom names always refer to the canonical names of the corresponding atoms, and never to
 synonyms; the canonical names act as the atom's unique identifier within the residue definition.
@@ -209,8 +209,7 @@ Reactions can be used to create new residue definitions for a custom library, or
 [`linking_bond`]: openff.toolkit.topology.pdb.ResidueDefinition.linking_bond
 [`crosslink`]: openff.toolkit.topology.pdb.ResidueDefinition.crosslink
 [`virtual_sites`]: openff.toolkit.topology.pdb.ResidueDefinition.virtual_sites
-[`openff.toolkit.topology.pdb.chem`]: openff.toolkit.topology.pdb.chem
-[`additional_definitions`]: openff.toolkit.topology.pdb.topology_from_pdb.params.additional_definitions
+[`additional_definitions`]: openff.toolkit.topology.Topology.from_pdb.params.additional_definitions
 [`anon_from_smiles`]: openff.toolkit.topology.pdb.ResidueDefinition.anon_from_smiles
 [`anon_from_smiles_marked_leaving`]: openff.toolkit.topology.pdb.ResidueDefinition.anon_from_smiles_marked_leaving
 [`from_smiles`]: openff.toolkit.topology.pdb.ResidueDefinition.from_smiles
