@@ -299,18 +299,20 @@ def test_with_varied_protonation_gly_backbones(
             basic=[("N", "H3"), ("OXT", "HXT")],
         )
 
-    assert sorted(sorted(resdef.description.split()) for resdef in ccd_cache["GLY"]) == sorted(
-        [
-            sorted(["GLYCINE", "NEUTRAL"]),
-            sorted(["GLYCINE", "NEUTRAL", "-HXT"]),
-            sorted(["GLYCINE", "NEUTRAL", "+H3"]),
-            sorted(["GLYCINE", "NEUTRAL", "+H3", "-HXT"]),
-            sorted(["GLYCINE", "ZWITTERION"]),
-            sorted(["GLYCINE", "ZWITTERION", "+HXT"]),
-            sorted(["GLYCINE", "ZWITTERION", "-H3"]),
-            sorted(["GLYCINE", "ZWITTERION", "-H3", "+HXT"]),
-        ],
-    )
+    # Variants from the neutral and zwitterionic definitions overlap (eg, the
+    # neutral form protonated at N is the zwitterion protonated at OXT), so
+    # there should be exactly one definition for each of the four backbone
+    # protonation states. Which description survives depends on order, so
+    # compare chemistry rather than descriptions.
+    expected = [
+        gly_def_neutral,
+        gly_def_neutral.deprotonated_at("HXT"),
+        gly_def_neutral.protonated_at("N", "H3"),
+        gly_def_neutral.deprotonated_at("HXT").protonated_at("N", "H3"),
+    ]
+    assert len(ccd_cache["GLY"]) == len(expected)
+    for expected_resdef in expected:
+        assert sum(resdef._is_isomorphic_to(expected_resdef) for resdef in ccd_cache["GLY"]) == 1
 
 
 def _canonical_names(resdef: ResidueDefinition) -> set[str]:

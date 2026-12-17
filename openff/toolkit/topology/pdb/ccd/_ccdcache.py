@@ -852,7 +852,9 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
         existing variant.
 
         If no variants at all are generated, ``PabloError`` is raised. Otherwise,
-        whatever variants make sense are created for each existing variant.
+        whatever variants make sense are created for each existing variant. Note
+        that if variants are generated but not added to the cache because they
+        duplicate an existing variant, no error is raised.
 
         This method will download the given residue name from the CCD if it is
         not already in the cache and ``self.auto_download==True``.
@@ -881,20 +883,22 @@ class CcdCache(Mapping[str, tuple[ResidueDefinition, ...]]):
             raise PabloError("cannot (de)protonate unknown residue {residue_name}")
 
         new_resdefs: list[ResidueDefinition] = []
+        any_variants_generated = False
         for resdef in original_resdefs:
-            resdef_variants = resdef.vary_protonation(
+            # The first element is always resdef itself
+            _, *variants = resdef.vary_protonation(
                 acidic=acidic,
                 basic=basic,
                 skip_errors=True,
             )
-            # Only add the new variants so we can keep count of how many we've
-            # come up with
-            for i, variant in enumerate(resdef_variants[1:]):
-                # Filter out duplicate variants
-                if not any(variant._is_isomorphic_to(other) for other in resdef_variants[:i]):
+            any_variants_generated = any_variants_generated or len(variants) != 0
+            for variant in variants:
+                # Skip variants with the same chemistry and names as a
+                # definition already in the cache or already added
+                if not any(variant._is_isomorphic_to(other) for other in (*original_resdefs, *new_resdefs)):
                     new_resdefs.append(variant)
-        if len(new_resdefs) == 0:
-            raise PabloError("no new protonation variants added")
+        if not any_variants_generated:
+            raise PabloError(f"no protonation variants could be generated for {residue_name}")
 
         return self.with_({residue_name: new_resdefs})
 

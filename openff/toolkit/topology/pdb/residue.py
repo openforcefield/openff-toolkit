@@ -1256,13 +1256,14 @@ class ResidueDefinition:
         return tuple(combinations)
 
     def _is_isomorphic_to(self, other: Self) -> bool:
-        """Atom and bond ordering insensitive equality test"""
+        """Chemical equality test insensitive to ordering of atoms, bonds, and vsites."""
         return all(
             [
                 other.linking_bond == self.linking_bond,
                 other.crosslink == self.crosslink,
                 set(other.atoms) == set(self.atoms),
                 set(other.bonds) == set(self.bonds),
+                set(other.virtual_sites) == set(self.virtual_sites),
             ],
         )
 
