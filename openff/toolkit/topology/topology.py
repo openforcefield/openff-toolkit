@@ -93,7 +93,7 @@ _DISTANCE_UNITS = set(
             "meter",
             "fermi",
         ]
-    ],
+    ]
 )
 
 logger = logging.getLogger(__name__)
@@ -481,7 +481,7 @@ class Topology(Serializable):
             raise InvalidAromaticityModelError(
                 "Mismatch in aromaticity models. Trying to add a Topology with aromaticity model "
                 f"{other.aromaticity_model} to a Topology with aromaticity model "
-                f"{self.aromaticity_model}",
+                f"{self.aromaticity_model}"
             )
 
         self._cached_chemically_identical_molecules = None
@@ -596,7 +596,7 @@ class Topology(Serializable):
         if aromaticity_model not in ALLOWED_AROMATICITY_MODELS:
             raise InvalidAromaticityModelError(
                 f"Read aromaticity model {aromaticity_model} which is not in the set of allowed aromaticity models:  "
-                f"{ALLOWED_AROMATICITY_MODELS}.",
+                f"{ALLOWED_AROMATICITY_MODELS}."
             )
 
         self._aromaticity_model = aromaticity_model
@@ -670,11 +670,11 @@ class Topology(Serializable):
         """
         if is_periodic is True and self.box_vectors is None:
             raise InvalidPeriodicityError(
-                "Cannot set is_periodic to True without box vectors. Set box vectors directly instead.",
+                "Cannot set is_periodic to True without box vectors. Set box vectors directly instead."
             )
         if is_periodic is False and self.box_vectors is not None:
             raise InvalidPeriodicityError(
-                "Cannot set is_periodic to False while box vectors are stored. First set box_vectors to None.",
+                "Cannot set is_periodic to False while box vectors are stored. First set box_vectors to None."
             )
 
     @property
@@ -1073,9 +1073,7 @@ class Topology(Serializable):
                         topology_atom_indices.append(self.atom_index(atom))  # type: ignore[arg-type]
 
                     environment_match = Topology._ChemicalEnvironmentMatch(
-                        tuple(match),
-                        unique_mol,
-                        tuple(topology_atom_indices),
+                        tuple(match), unique_mol, tuple(topology_atom_indices)
                     )
 
                     matches.append(environment_match)
@@ -1317,7 +1315,7 @@ class Topology(Serializable):
                 raise VirtualSitesUnsupportedError(
                     f"Atom {atom} has element None and is probably a virtual site. Virtual sites "
                     "cannot be stored in `Topology` objects but can be stored in `Interchange` "
-                    "objects produced by `ForceField`s with virtual site parameters.",
+                    "objects produced by `ForceField`s with virtual site parameters."
                 )
             omm_topology_G.add_node(
                 atom.index,
@@ -1402,7 +1400,7 @@ class Topology(Serializable):
         if unique_molecules is None:
             raise MissingUniqueMoleculesError(
                 "Topology.from_openmm requires a list of Molecule objects "
-                "passed as unique_molecules, but None was passed.",
+                "passed as unique_molecules, but None was passed."
             )
 
         # Convert all unique mols to graphs
@@ -1453,7 +1451,7 @@ class Topology(Serializable):
                             unq_mol_G,
                             mapping.items(),  # type: ignore[union-attr]
                             omm_mol_G,
-                        ),
+                        )
                     )
                     match_found = True
                     break
@@ -1498,7 +1496,7 @@ class Topology(Serializable):
             omm_mol_G,
         ) in topology_molecules_to_add:
             local_top_to_ref_index = dict(
-                [(top_index - first_index, ref_index) for top_index, ref_index in top_to_ref_index],
+                [(top_index - first_index, ref_index) for top_index, ref_index in top_to_ref_index]
             )
             unq_mol = graph_to_unq_mol[unq_mol_G]
             remapped_mol = unq_mol.remap(local_top_to_ref_index, current_to_new=False)
@@ -1941,7 +1939,7 @@ class Topology(Serializable):
                 else:
                     raise RuntimeError(
                         "Unexpected bond type found while iterating over Topology.bonds."
-                        f"Found {type(bond)}, allowed are Bond and _SimpleBond.",
+                        f"Found {type(bond)}, allowed are Bond and _SimpleBond."
                     )
 
                 omm_topology.addBond(
@@ -2132,7 +2130,7 @@ class Topology(Serializable):
         array = Quantity(np.asarray(array.to(unit.nanometer).magnitude), unit.nanometer)
         if array.shape != (self.n_atoms, 3):  # type: ignore[attr-defined]
             raise WrongShapeError(
-                f"Array has shape {array.shape} but should have shape {self.n_atoms, 3}",  # type: ignore[attr-defined]
+                f"Array has shape {array.shape} but should have shape {self.n_atoms, 3}"  # type: ignore[attr-defined]
             )
 
         start = 0
@@ -2242,7 +2240,7 @@ class Topology(Serializable):
             atomj = j
         else:
             raise ValueError(
-                f"Invalid input passed to is_bonded(). Expected ints or `Atom`s, got {type(i)} and {type(j)}",
+                f"Invalid input passed to is_bonded(). Expected ints or `Atom`s, got {type(i)} and {type(j)}"
             )
 
         for bond in atomi.bonds:
@@ -2290,13 +2288,13 @@ class Topology(Serializable):
         if not isinstance(atom_topology_index, int):
             raise ValueError(
                 "Argument passed to `Topology.atom` must be an int. "
-                f"Given argument of type {type(atom_topology_index)}.",
+                f"Given argument of type {type(atom_topology_index)}."
             )
 
         if not (0 <= atom_topology_index < self.n_atoms):
             raise AtomNotInTopologyError(
                 f"No atom with index {atom_topology_index} exists in this topology, "
-                f"which contains {self.n_atoms} atoms.",
+                f"which contains {self.n_atoms} atoms."
             )
 
         this_molecule_start_index = 0
@@ -2311,7 +2309,7 @@ class Topology(Serializable):
             this_molecule_start_index += molecule.n_atoms
 
         raise AtomNotInTopologyError(
-            f"No atom with index {atom_topology_index} exists in this topology, which contains {self.n_atoms} atoms.",
+            f"No atom with index {atom_topology_index} exists in this topology, which contains {self.n_atoms} atoms."
         )
 
         # Potentially more computationally efficient lookup ( O(largest_molecule_natoms)? )
@@ -2342,13 +2340,13 @@ class Topology(Serializable):
         if not isinstance(bond_topology_index, int):
             raise ValueError(
                 "Argument passed to `Topology.bond` must be an int. "
-                f"Given argument of type {type(bond_topology_index)}.",
+                f"Given argument of type {type(bond_topology_index)}."
             )
 
         if not (0 <= bond_topology_index < self.n_bonds):
             raise BondNotInTopologyError(
                 f"No bond with index {bond_topology_index} exists in this topology, "
-                f"which contains {self.n_bonds} bonds.",
+                f"which contains {self.n_bonds} bonds."
             )
 
         this_molecule_start_index = 0
@@ -2426,12 +2424,12 @@ class Topology(Serializable):
             if isinstance(existing_distance, Quantity) and distance is True:
                 raise ConstraintExsistsError(
                     f"Atoms ({iatom},{jatom}) already constrained with distance {existing_distance} "
-                    "but attempting to override with unspecified distance",
+                    "but attempting to override with unspecified distance"
                 )
             if (existing_distance is True) and (distance is True):
                 raise ConstraintExsistsError(
                     f"Atoms ({iatom},{jatom}) already constrained with unspecified distance "
-                    "but attempting to override with unspecified distance",
+                    "but attempting to override with unspecified distance"
                 )
             if distance is False:
                 del self._constrained_atom_pairs[(iatom, jatom)]
@@ -2501,12 +2499,12 @@ class Topology(Serializable):
         if ensure_correct_connectivity:
             raise ValueError(
                 "`ensure_correct_connectivity` not (yet) implemented "
-                "(requires passing multi-molecule SDF files to NGLview)",
+                "(requires passing multi-molecule SDF files to NGLview)"
             )
 
         if self.get_positions() is None:
             raise MissingConformersError(
-                "All molecules in this topology must have positions for it to be visualized in a widget.",
+                "All molecules in this topology must have positions for it to be visualized in a widget."
             )
 
         widget = nglview.NGLWidget(
@@ -2579,7 +2577,7 @@ class Topology(Serializable):
             raise AttributeError(
                 f"'{self.__class__.__name__}' object has no attribute '{name}'. If looking for a "
                 "`HierarchyScheme` iterator, not all molecules in this topology have an interator "
-                f"name {name} defined.",
+                f"name {name} defined."
             ) from error
 
 

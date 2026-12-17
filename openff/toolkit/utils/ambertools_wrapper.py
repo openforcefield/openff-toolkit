@@ -350,14 +350,8 @@ class AmberToolsToolkitWrapper(base_wrapper.ToolkitWrapper):
 
         data = open(file_path).read()
 
-        begin_sep = """ Bond Orders
-
-  QMMM:    NUM1 ELEM1 NUM2 ELEM2      BOND_ORDER
-"""
-        end_sep = """
-
-           --------- Calculation Completed ----------
-"""
+        begin_sep = " Bond Orders\n \n  QMMM:    NUM1 ELEM1 NUM2 ELEM2      BOND_ORDER\n"
+        end_sep = "\n\n           --------- Calculation Completed ----------\n"
         # Extract the chunk of text between begin_sep and end_sep, and split it by newline
         fbo_lines = data.split(begin_sep)[1].split(end_sep)[0].split("\n")
 

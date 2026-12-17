@@ -195,7 +195,7 @@ class AtomMetadataDict(UserDict):
             raise InvalidAtomMetadataError(f"Attempted to set atom metadata with a non-string key. (key: {key}")
         if not isinstance(value, str | int):
             raise InvalidAtomMetadataError(
-                f"Attempted to set atom metadata with a non-string or integer value. (value: {value})",
+                f"Attempted to set atom metadata with a non-string or integer value. (value: {value})"
             )
         super().__setitem__(key, value)
 
@@ -360,7 +360,7 @@ class Atom(Particle):
 
             if not isinstance(other, openmm_unit.Quantity):
                 raise IncompatibleUnitError(
-                    f"Unsupported type passed to formal_charge setter. Found object of type {type(other)}.",
+                    f"Unsupported type passed to formal_charge setter. Found object of type {type(other)}."
                 )
 
             from openff.units.openmm import from_openmm
@@ -394,13 +394,13 @@ class Atom(Particle):
             raise MissingPartialChargesError(
                 "Cannot set individual atom's partial charge if it is in a molecule with no partial charges. "
                 "Instead, use the `Molecule.partial_charges` setter. If this behavior is important to you, "
-                "please raise an issue describing your use case.",
+                "please raise an issue describing your use case."
             )
 
         if not isinstance(charge, Quantity | float):
             raise ValueError(
                 "Cannot set partial charge with an object that is not a openff.unit.Quantity or float. "
-                f"Found object of type {type(charge)}.",
+                f"Found object of type {type(charge)}."
             )
 
         if isinstance(charge, float):
@@ -409,7 +409,7 @@ class Atom(Particle):
         if not isinstance(charge.m, float):
             raise ValueError(
                 "Cannot set partial charge with an object that is not a wrapped int or float. "
-                f"Found unit-wrapped {type(charge.m)}.",
+                f"Found unit-wrapped {type(charge.m)}."
             )
 
         molecule_partial_charges = self.molecule.partial_charges
@@ -760,7 +760,7 @@ class Bond(Serializable):
                 "For aromatic bonds, instead kekulize the input structure and use "
                 "the resulting integer bond orders. If performing partial bond "
                 "order-based parameter interpolation, consider using "
-                "`Bond.fractional_bond_order`.",
+                "`Bond.fractional_bond_order`."
             )
 
     @property
@@ -991,7 +991,7 @@ class FrozenMolecule(Serializable):
             toolkit_registry.add_toolkit(toolkit)
         else:
             raise InvalidToolkitRegistryError(
-                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper",
+                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper"
             )
 
         if other is None:
@@ -1504,7 +1504,7 @@ class FrozenMolecule(Serializable):
         elif iterator_name in dir(self):
             raise HierarchyIteratorNameConflictError(
                 f"Can not add iterator with name {iterator_name} to this molecule as an "
-                "attribute with that name already exists.",
+                "attribute with that name already exists."
             )
         new_hier_scheme = HierarchyScheme(
             self,
@@ -1557,7 +1557,7 @@ class FrozenMolecule(Serializable):
         if iter_name not in self._hierarchy_schemes:
             raise HierarchySchemeNotFoundException(
                 f'Can not delete HierarchyScheme with name "{iter_name}" '
-                f"because no HierarchyScheme with that iterator name exists",
+                f"because no HierarchyScheme with that iterator name exists"
             )
         self._hierarchy_schemes.pop(iter_name)
 
@@ -1650,7 +1650,7 @@ class FrozenMolecule(Serializable):
         else:
             raise InvalidToolkitRegistryError(
                 "Invalid toolkit_registry passed to to_smiles. Expected ToolkitRegistry or ToolkitWrapper. "
-                f"Got {type(toolkit_registry)}",
+                f"Got {type(toolkit_registry)}"
             )
 
         # Get a string representation of the function containing the toolkit name so we can check
@@ -1723,7 +1723,7 @@ class FrozenMolecule(Serializable):
         else:
             raise InvalidToolkitRegistryError(
                 "Invalid toolkit_registry passed to from_inchi. Expected ToolkitRegistry or ToolkitWrapper. "
-                f"Got {type(toolkit_registry)}",
+                f"Got {type(toolkit_registry)}"
             )
 
         return molecule
@@ -1772,7 +1772,7 @@ class FrozenMolecule(Serializable):
         else:
             raise InvalidToolkitRegistryError(
                 "Invalid toolkit_registry passed to to_inchi. Expected ToolkitRegistry or ToolkitWrapper. "
-                f"Got {type(toolkit_registry)}",
+                f"Got {type(toolkit_registry)}"
             )
 
         return inchi
@@ -1821,7 +1821,7 @@ class FrozenMolecule(Serializable):
         else:
             raise InvalidToolkitRegistryError(
                 "Invalid toolkit_registry passed to to_inchikey. Expected ToolkitRegistry or ToolkitWrapper. "
-                f"Got {type(toolkit_registry)}",
+                f"Got {type(toolkit_registry)}"
             )
 
         return inchi_key
@@ -1914,7 +1914,7 @@ class FrozenMolecule(Serializable):
         else:
             raise InvalidToolkitRegistryError(
                 "Invalid toolkit_registry passed to from_smiles. Expected ToolkitRegistry or ToolkitWrapper. "
-                f"Got {type(toolkit_registry)}",
+                f"Got {type(toolkit_registry)}"
             )
 
         if "atom_map" in molecule._properties:
@@ -2063,7 +2063,7 @@ class FrozenMolecule(Serializable):
                 return obj.number_of_nodes()
             else:
                 raise TypeError(
-                    "are_isomorphic accepts a NetworkX Graph or OpenFF " + f"(Frozen)Molecule, not {type(obj)}",
+                    "are_isomorphic accepts a NetworkX Graph or OpenFF " + f"(Frozen)Molecule, not {type(obj)}"
                 )
 
         # Quick number of atoms check. Important for large molecules
@@ -2145,7 +2145,7 @@ class FrozenMolecule(Serializable):
                                 f"Molecule {data} appears to violate an assumption of the OpenFF Toolkit "
                                 f"(likely that an H can't have two bonds). Please check that your molecule is "
                                 f"what you think it is, and if it is indeed what you intend, open an issue at "
-                                f"https://github.com/openforcefield/openff-toolkit/issues",
+                                f"https://github.com/openforcefield/openff-toolkit/issues"
                             )
                         if neighbor.atomic_number == 1:
                             neighbor._atomic_number = h_counter
@@ -2165,7 +2165,7 @@ class FrozenMolecule(Serializable):
                 raise NotImplementedError(
                     f"The input type {type(data)} is not supported,"
                     f"please supply an openff.toolkit.topology.molecule.Molecule "
-                    f"or networkx.Graph representation of the molecule.",
+                    f"or networkx.Graph representation of the molecule."
                 )
 
         mol1_netx = _to_networkx(mol1)
@@ -2328,7 +2328,7 @@ class FrozenMolecule(Serializable):
         else:
             raise InvalidToolkitRegistryError(
                 "Invalid toolkit_registry passed to generate_conformers. Expected ToolkitRegistry or ToolkitWrapper. "
-                f"Got {type(toolkit_registry)}",
+                f"Got {type(toolkit_registry)}"
             )
 
     def _make_carboxylic_acids_cis(self, toolkit_registry: TKR = GLOBAL_TOOLKIT_REGISTRY):
@@ -2518,16 +2518,13 @@ class FrozenMolecule(Serializable):
         elif isinstance(toolkit_registry, ToolkitWrapper):
             toolkit = toolkit_registry
             toolkit.apply_elf_conformer_selection(  # type: ignore[attr-defined]
-                molecule=self,
-                percentage=percentage,
-                limit=limit,
-                **kwargs,
+                molecule=self, percentage=percentage, limit=limit, **kwargs
             )
         else:
             raise InvalidToolkitRegistryError(
                 f"Invalid toolkit_registry passed to apply_elf_conformer_selection."
                 f"Expected ToolkitRegistry or ToolkitWrapper. Got "
-                f"{type(toolkit_registry)}",
+                f"{type(toolkit_registry)}"
             )
 
     def get_available_charge_methods(
@@ -2550,14 +2547,14 @@ class FrozenMolecule(Serializable):
                     method
                     for wrapper in GLOBAL_TOOLKIT_REGISTRY.registered_toolkits
                     for method in wrapper.supported_charge_methods
-                },
+                }
             )
         elif isinstance(toolkit_registry, ToolkitWrapper):
             return toolkit_registry.supported_charge_methods
         else:
             raise InvalidToolkitRegistryError(
                 f"Invalid toolkit_registry passed to get_available_charge_methods"
-                f"Expected ToolkitRegistry or ToolkitWrapper. Got {type(toolkit_registry)}",
+                f"Expected ToolkitRegistry or ToolkitWrapper. Got {type(toolkit_registry)}"
             )
 
     def assign_partial_charges(
@@ -2727,7 +2724,7 @@ class FrozenMolecule(Serializable):
         else:
             raise InvalidToolkitRegistryError(
                 f"Invalid toolkit_registry passed to assign_partial_charges."
-                f"Expected ToolkitRegistry or ToolkitWrapper. Got  {type(toolkit_registry)}",
+                f"Expected ToolkitRegistry or ToolkitWrapper. Got  {type(toolkit_registry)}"
             )
 
     def _normalize_partial_charges(self):
@@ -2791,14 +2788,12 @@ class FrozenMolecule(Serializable):
         elif isinstance(toolkit_registry, ToolkitWrapper):
             toolkit = toolkit_registry
             return toolkit.assign_fractional_bond_orders(  # type: ignore[attr-defined]
-                self,
-                bond_order_model=bond_order_model,
-                use_conformers=use_conformers,
+                self, bond_order_model=bond_order_model, use_conformers=use_conformers
             )
         else:
             raise InvalidToolkitRegistryError(
                 f"Invalid toolkit_registry passed to assign_fractional_bond_orders. "
-                f"Expected ToolkitRegistry or ToolkitWrapper. Got {type(toolkit_registry)}.",
+                f"Expected ToolkitRegistry or ToolkitWrapper. Got {type(toolkit_registry)}."
             )
 
     def _invalidate_cached_properties(self):
@@ -2904,8 +2899,7 @@ class FrozenMolecule(Serializable):
 
         # get all of the general matches
         general_matches = self.chemical_environment_matches(
-            query=rotatable_bond_smarts,
-            toolkit_registry=toolkit_registry,
+            query=rotatable_bond_smarts, toolkit_registry=toolkit_registry
         )
 
         # this will give all forwards and backwards matches, so condense them down with this function
@@ -2930,15 +2924,14 @@ class FrozenMolecule(Serializable):
                 except TypeError:
                     raise ValueError(
                         "Argument ignore_functional_groups must be iterable or str. "
-                        f"Found type {type(ignore_functional_groups)=}",
+                        f"Found type {type(ignore_functional_groups)=}"
                     )
 
             # find the functional groups to remove
             for functional_group in ignore_functional_groups:
                 # note I run the searches through this function so they have to be SMIRKS?
                 ignore_matches = self.chemical_environment_matches(
-                    query=functional_group,
-                    toolkit_registry=toolkit_registry,
+                    query=functional_group, toolkit_registry=toolkit_registry
                 )
                 ignore_matches = condense_matches(ignore_matches)
                 # add the new matches to the matches to ignore
@@ -3075,7 +3068,7 @@ class FrozenMolecule(Serializable):
         else:
             raise ValueError(
                 "Invalid inputs to molecule._add_bond. Expected ints or Atoms. "
-                f"Received {atom1} (type {type(atom1)}) and {atom2} (type {type(atom2)}) ",
+                f"Received {atom1} (type {type(atom1)}) and {atom2} (type {type(atom2)}) "
             )
         # TODO: Check to make sure bond does not already exist
         if atom1_atom.is_bonded_to(atom2_atom):
@@ -3113,14 +3106,14 @@ class FrozenMolecule(Serializable):
         if coordinates.shape != (self.n_atoms, 3):  # type: ignore[attr-defined]
             raise InvalidConformerError(
                 "molecule.add_conformer given input of the wrong shape: "
-                f"Given {coordinates.shape}, expected {(self.n_atoms, 3)}",  # type: ignore[attr-defined]
+                f"Given {coordinates.shape}, expected {(self.n_atoms, 3)}"  # type: ignore[attr-defined]
             )
 
         if isinstance(coordinates, Quantity):
             if not coordinates.units.is_compatible_with(unit.angstrom):  # type: ignore[attr-defined]
                 raise IncompatibleUnitError(
                     "Coordinates passed to Molecule._add_conformer with incompatible units. "
-                    "Ensure that units are dimension of length.",
+                    "Ensure that units are dimension of length."
                 )
 
         elif hasattr(coordinates, "unit"):
@@ -3130,14 +3123,14 @@ class FrozenMolecule(Serializable):
             if not isinstance(coordinates, openmm_unit.Quantity):
                 raise IncompatibleUnitError(
                     "Unsupported type passed to Molecule._add_conformer setter. "
-                    f"Found object of type {type(coordinates)}.",
+                    f"Found object of type {type(coordinates)}."
                 )
 
             if not coordinates.unit.is_compatible(openmm_unit.meter):
                 raise IncompatibleUnitError(
                     "Coordinates passed to Molecule._add_conformer with units of incompatible dimensionality. "
                     f"Adding conformers with OpenMM-style units is supported, by found units of {coordinates.unit}. "
-                    "Ensure that units are dimension of length.",
+                    "Ensure that units are dimension of length."
                 )
 
             coordinates = from_openmm(coordinates)
@@ -3145,7 +3138,7 @@ class FrozenMolecule(Serializable):
         else:
             raise IncompatibleUnitError(
                 "Unknown object passed to Molecule._add_conformer. Expected types include "
-                f"openmm.unit.Quantity and openff.units.unit.Quantity, found type {type(coordinates)}.",
+                f"openmm.unit.Quantity and openff.units.unit.Quantity, found type {type(coordinates)}."
             )
 
         tmp_conf = Quantity(np.zeros(shape=(self.n_atoms, 3), dtype=float), unit.angstrom)
@@ -3193,13 +3186,13 @@ class FrozenMolecule(Serializable):
             raise IncompatibleTypeError(
                 "Unsupported type passed to partial_charges setter. "
                 f"Found object of type {type(charges)}. "
-                "Expected openff.units.unit.Quantity",
+                "Expected openff.units.unit.Quantity"
             )
 
         if not charges.shape == (self.n_atoms,):
             raise IncompatibleShapeError(
                 "Unsupported shape passed to partial_charges setter. "
-                f"Found shape {charges.shape}, expected {(self.n_atoms,)}",
+                f"Found shape {charges.shape}, expected {(self.n_atoms,)}"
             )
 
         if isinstance(charges, Quantity):
@@ -3208,7 +3201,7 @@ class FrozenMolecule(Serializable):
             else:
                 raise IncompatibleUnitError(
                     "Unsupported unit passed to partial_charges setter. "
-                    f"Found unit {charges.units}, expected elementary_charge",
+                    f"Found unit {charges.units}, expected elementary_charge"
                 )
 
         elif hasattr(charges, "unit"):
@@ -3216,7 +3209,7 @@ class FrozenMolecule(Serializable):
 
             if not isinstance(charges, openmm_unit.Quantity):
                 raise IncompatibleUnitError(
-                    f"Unsupported type passed to partial_charges setter. Found object of type {type(charges)}.",
+                    f"Unsupported type passed to partial_charges setter. Found object of type {type(charges)}."
                 )
 
             else:
@@ -3228,14 +3221,14 @@ class FrozenMolecule(Serializable):
                 else:
                     raise IncompatibleUnitError(
                         "Unsupported unit passed to partial_charges setter. "
-                        f"Found unit {converted.units}, expected elementary_charge",
+                        f"Found unit {converted.units}, expected elementary_charge"
                     )
 
         else:
             raise IncompatibleTypeError(
                 "Unsupported type passed to partial_charges setter. "
                 f"Found object of type {type(charges)}, "
-                "expected openff.units.unit.Quantity",
+                "expected openff.units.unit.Quantity"
             )
 
     @property
@@ -3504,7 +3497,7 @@ class FrozenMolecule(Serializable):
         if n_degrees <= 0:
             raise ValueError(
                 "Cannot consider neighbors separated by 0 or fewer atoms. Asked to consider "
-                f"path lengths of {n_degrees}.",
+                f"path lengths of {n_degrees}."
             )
         else:
             return _nth_degree_neighbors_from_graphlike(graphlike=self, n_degrees=n_degrees)
@@ -3575,7 +3568,7 @@ class FrozenMolecule(Serializable):
             return _networkx_graph_to_hill_formula(obj)
         else:
             raise TypeError(
-                "_object_to_hill_formula accepts a NetworkX Graph or OpenFF " + f"(Frozen)Molecule, not {type(obj)}",
+                "_object_to_hill_formula accepts a NetworkX Graph or OpenFF " + f"(Frozen)Molecule, not {type(obj)}"
             )
 
     def chemical_environment_matches(
@@ -3634,7 +3627,7 @@ class FrozenMolecule(Serializable):
             )
         else:
             raise InvalidToolkitRegistryError(
-                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper",
+                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper"
             )
 
         return matches
@@ -3696,7 +3689,7 @@ class FrozenMolecule(Serializable):
         else:
             raise InvalidToolkitRegistryError(
                 "Invalid toolkit_registry passed to from_iupac. Expected ToolkitRegistry or ToolkitWrapper. "
-                f"Got {type(toolkit_registry)}.",
+                f"Got {type(toolkit_registry)}."
             )
 
         return molecule
@@ -3727,7 +3720,7 @@ class FrozenMolecule(Serializable):
         else:
             raise InvalidToolkitRegistryError(
                 "Invalid toolkit_registry passed to to_iupac. Expected ToolkitRegistry or ToolkitWrapper. "
-                f"Got {type(toolkit_registry)}",
+                f"Got {type(toolkit_registry)}"
             )
 
         # TODO: Can `to_iupac` fail if given a well-behaved OFFMol/OEMol?
@@ -3856,7 +3849,7 @@ class FrozenMolecule(Serializable):
                 "Parsing `.xyz` files is not currently supported because they lack sufficient "
                 "chemical information to be used with SMIRNOFF force fields. For more information, "
                 "see https://open-forcefield-toolkit.readthedocs.io/en/latest/faq.html or to provide "
-                "feedback please visit https://github.com/openforcefield/openff-toolkit/issues/1145.",
+                "feedback please visit https://github.com/openforcefield/openff-toolkit/issues/1145."
             )
 
         # Determine which toolkit to use (highest priority that's compatible with input type)
@@ -3910,7 +3903,7 @@ class FrozenMolecule(Serializable):
                 raise NotImplementedError(msg)
         else:
             raise InvalidToolkitRegistryError(
-                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper",
+                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper"
             )
 
         mols = list()
@@ -4044,7 +4037,7 @@ class FrozenMolecule(Serializable):
             toolkit_registry.add_toolkit(toolkit)
         else:
             raise InvalidToolkitRegistryError(
-                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper",
+                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper"
             )
 
         file_format = file_format.upper()
@@ -4066,7 +4059,7 @@ class FrozenMolecule(Serializable):
                 supported_formats[_toolkit.toolkit_name] = _toolkit.toolkit_file_write_formats
             raise ValueError(
                 f"The requested file format ({file_format}) is not available from any of the installed toolkits "
-                f"(supported formats: {supported_formats})",
+                f"(supported formats: {supported_formats})"
             )
 
         if isinstance(file_path, str | pathlib.Path):
@@ -4100,7 +4093,7 @@ class FrozenMolecule(Serializable):
 
         else:
             raise InvalidToolkitRegistryError(
-                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper",
+                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper"
             )
 
         return molecules
@@ -4155,7 +4148,7 @@ class FrozenMolecule(Serializable):
 
         else:
             raise InvalidToolkitRegistryError(
-                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper",
+                "'toolkit_registry' must be either a ToolkitRegistry or a ToolkitWrapper"
             )
 
         return molecules
@@ -4364,7 +4357,7 @@ class FrozenMolecule(Serializable):
         except (IndexError, TypeError):
             raise InvalidConformerError(
                 "The molecule must have a conformation to produce a valid qcschema; "
-                f"no conformer was found at index {conformer}.",
+                f"no conformer was found at index {conformer}."
             )
 
         # Gather the required qcschema data
@@ -4476,7 +4469,7 @@ class FrozenMolecule(Serializable):
         except KeyError:
             raise SmilesParsingError(
                 "The given SMILES has no indexing, please generate a valid explicit hydrogen "
-                "mapped SMILES using cmiles.",
+                "mapped SMILES using cmiles."
             )
 
         if len(mapping) != offmol.n_atoms:
@@ -4593,7 +4586,7 @@ class FrozenMolecule(Serializable):
             except AttributeError:
                 raise AttributeError(
                     f"The input object (type {type(qca_object)=} "
-                    "passed is not and a dict and could not be converted to a dict.",
+                    "passed is not and a dict and could not be converted to a dict."
                 )
         if "symbols" in qca_object.keys():
             mol_dicts = [qca_object]
@@ -4630,7 +4623,7 @@ class FrozenMolecule(Serializable):
                     raise InvalidQCInputError(
                         f"Input entry has multiple molecule records with different CMILES. "
                         f"{first_cmiles} != {cmiles} when iterating over molecules for "
-                        f"input {qca_object}",
+                        f"input {qca_object}"
                     )
             geometry = Quantity(np.array(mol_dict["geometry"], float).reshape(-1, 3), unit.bohr)
             offmol._add_conformer(geometry.to(unit.angstrom))
@@ -4690,7 +4683,7 @@ class FrozenMolecule(Serializable):
         else:
             raise InvalidToolkitRegistryError(
                 "Invalid toolkit_registry passed to from_smiles. Expected ToolkitRegistry or ToolkitWrapper. "
-                f"Got {type(toolkit_registry)}.",
+                f"Got {type(toolkit_registry)}."
             )
 
     def remap(
@@ -4758,7 +4751,7 @@ class FrozenMolecule(Serializable):
         if len(mapping_dict) > self.n_atoms or (len(mapping_dict) < self.n_atoms and not partial):
             raise RemapIndexError(
                 f"The number of mapping indices ({len(mapping_dict)}) does not "
-                + f"match the number of atoms in this molecule ({self.n_atoms})",
+                + f"match the number of atoms in this molecule ({self.n_atoms})"
             )
 
         # make two mapping dicts we need new to old for atoms
@@ -4777,7 +4770,7 @@ class FrozenMolecule(Serializable):
         if any(not (isinstance(i, int) and 0 <= i < self.n_atoms) for i in [*new_to_cur, *cur_to_new]):
             raise RemapIndexError(
                 f"All indices in a mapping_dict for a molecule with {self.n_atoms}"
-                + f" atoms must be integers between 0 and {self.n_atoms - 1}",
+                + f" atoms must be integers between 0 and {self.n_atoms - 1}"
             )
 
         # If a partial map is allowed, complete it
@@ -4886,8 +4879,7 @@ class FrozenMolecule(Serializable):
 
         if isinstance(toolkit_registry, ToolkitWrapper):
             return toolkit_registry.to_openeye(  # type: ignore[attr-defined]
-                self,
-                aromaticity_model=aromaticity_model,
+                self, aromaticity_model=aromaticity_model
             )
         else:
             return toolkit_registry.call("to_openeye", self, aromaticity_model=aromaticity_model)
@@ -5304,7 +5296,7 @@ class Molecule(FrozenMolecule):
 
             if self.conformers is None:
                 raise MissingConformersError(
-                    f"Visualizing with NGLview requires that the molecule has conformers, found {self.conformers=}",
+                    f"Visualizing with NGLview requires that the molecule has conformers, found {self.conformers=}"
                 )
 
             else:
@@ -5315,14 +5307,14 @@ class Molecule(FrozenMolecule):
                         MoleculeNGLViewTrajectory(
                             molecule=self,
                             ext="MOL2",
-                        ),
+                        )
                     )
                 except ValueError:
                     widget = nv.NGLWidget(
                         MoleculeNGLViewTrajectory(
                             molecule=self,
                             ext="PDB",
-                        ),
+                        )
                     )
 
                 widget.clear_representations()
@@ -5444,7 +5436,7 @@ class Molecule(FrozenMolecule):
                             "smarts": smarts,
                             "residue_name": residue_name,
                             "atom_names": smarts_dict[smarts],
-                        },
+                        }
                     )
 
         # Remove matches that are subsets of other matches
@@ -5655,7 +5647,7 @@ class HierarchyScheme:
             raise TypeError(
                 f"'uniqueness_criteria' kwarg must be a list or a tuple of strings,"
                 f" received {uniqueness_criteria!r} "
-                f"(type {type(uniqueness_criteria)}) instead.",
+                f"(type {type(uniqueness_criteria)}) instead."
             )
 
         for criterion in uniqueness_criteria:
@@ -5663,13 +5655,13 @@ class HierarchyScheme:
                 raise TypeError(
                     f"Each item in the 'uniqueness_criteria' kwarg must be a string,"
                     f" received {criterion!r} "
-                    f"(type {type(criterion)}) instead.",
+                    f"(type {type(criterion)}) instead."
                 )
 
         if type(iterator_name) is not str:
             raise TypeError(
                 f"'iterator_name' kwarg must be a string, received {iterator_name!r} "
-                f"(type {type(iterator_name)}) instead.",
+                f"(type {type(iterator_name)}) instead."
             )
         self.parent = parent
         self.uniqueness_criteria = uniqueness_criteria
