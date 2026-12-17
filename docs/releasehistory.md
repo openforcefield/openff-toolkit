@@ -6,6 +6,83 @@ Releases follow the `major.minor.micro` scheme recommended by [PEP440](https://w
 * `minor` increments add features but do not break API compatibility
 * `micro` increments represent bugfix releases or improvements in documentation
 
+## Current development
+
+### Migration guide
+
+[`Topology.from_pdb()`] has a new PDB loader, which brings the Toolkit's PDB support from biopolymers made of standard amino acids to the entire [Chemical Component Dictionary] (CCD) and any residues you define yourself. Most files that loaded before should load the same chemistry, but some will behave differently. See the [PDB loading guide](users/pdb_book/index) for a full walkthrough.
+
+#### Use `additional_definitions` instead of `unique_molecules`
+
+The `unique_molecules` argument is deprecated. Supply molecules that are not in the CCD as residue definitions instead:
+
+```diff
++ from openff.toolkit.topology.pdb import ResidueDefinition
+  topology = Topology.from_pdb(
+      "complex.pdb",
+-     unique_molecules=[ligand],
++     additional_definitions=[ResidueDefinition.anon_from_molecule(ligand)],
+  )
+```
+
+`ResidueDefinition.anon_from_smiles()` and `ResidueDefinition.anon_from_sdf()` are also available. To change what an existing residue name means, or to add new named residues, provide a custom `residue_library` instead. The private `_custom_substructures` and `_additional_substructures` arguments have been removed; `residue_library` and `additional_definitions` cover their use cases.
+
+#### `Molecule.from_polymer_pdb()` and `Molecule.from_pdb_and_smiles()` have been removed
+
+Both methods now raise `RemovedAPIPointError`. Load the file as a topology and take the molecule from it:
+
+```diff
+- molecule = Molecule.from_polymer_pdb("protein.pdb")
++ molecule = Topology.from_pdb("protein.pdb").molecule(0)
+```
+
+```diff
+- molecule = Molecule.from_pdb_and_smiles("ligand.pdb", "CCCCO")
++ molecule = Topology.from_pdb(
++     "ligand.pdb",
++     additional_definitions=[ResidueDefinition.anon_from_smiles("CCCCO")],
++ ).molecule(0)
+```
+
+#### Atom names are no longer canonicalized
+
+Atom names in `Atom.name` and `Atom.metadata` are taken from the PDB file as written. Previously, OpenMM silently replaced some names with their canonical equivalents. Pass `use_canonical_names=True` to get canonical names from the residue library.
+
+#### Missing elements and CONECT records are no longer guessed
+
+Previously, OpenMM guessed missing elements from atom names and guessed disulfide bonds from coordinates before the Toolkit saw the file, so some files loaded that should have been rejected. Such files now raise an error. Where possible, fix the file upstream; otherwise, pass `guess_elements_from_names=True` or `guess_crosslinks_from_coordinates=True` to opt in to these heuristics.
+
+#### Non-contiguous molecules are reordered
+
+PDB files where a molecule's atoms do not form a contiguous block previously either raised `PDBMoleculeHasNoncontiguousAtomIndicesError` or, in rare cases, loaded with mangled coordinates. They now always load, with atoms reordered so that each molecule is contiguous, and a warning is emitted. The original index of each atom is available in `atom.metadata["pdb_index"]`.
+
+[`Topology.from_pdb()`]: openff.toolkit.topology.Topology.from_pdb
+[Chemical Component Dictionary]: https://www.wwpdb.org/data/ccd
+
+### API-breaking changes
+
+- [PR #2273](https://github.com/openforcefield/openff-toolkit/pull/2273): Replaces the implementation of `Topology.from_pdb` with a new PDB loader (formerly the separate Pablo package), available as `openff.toolkit.topology.pdb`. See the migration guide above.
+- [PR #2273](https://github.com/openforcefield/openff-toolkit/pull/2273): Removes `Molecule.from_polymer_pdb` and `Molecule.from_pdb_and_smiles`, which now raise `RemovedAPIPointError`. Use `Topology.from_pdb` instead.
+- [PR #2273](https://github.com/openforcefield/openff-toolkit/pull/2273): Removes the private `_custom_substructures` and `_additional_substructures` arguments to `Topology.from_pdb`.
+- [PR #2273](https://github.com/openforcefield/openff-toolkit/pull/2273): `Topology.from_pdb` no longer guesses missing elements from atom names or disulfide bonds from coordinates, unless the new `guess_elements_from_names` or `guess_crosslinks_from_coordinates` arguments are set.
+
+### Behavior changes
+
+- [PR #2273](https://github.com/openforcefield/openff-toolkit/pull/2273): `Topology.from_pdb` preserves atom names from the input file rather than canonicalizing them. Use `use_canonical_names=True` for the previous behavior.
+- [PR #2273](https://github.com/openforcefield/openff-toolkit/pull/2273): `Topology.from_pdb` reorders atoms with a warning when molecules are not contiguous in the PDB file, rather than raising `PDBMoleculeHasNoncontiguousAtomIndicesError`.
+
+### Deprecations
+
+- [PR #2273](https://github.com/openforcefield/openff-toolkit/pull/2273): Deprecates the `unique_molecules` argument to `Topology.from_pdb` in favor of `additional_definitions`.
+
+### New features
+
+- [PR #2273](https://github.com/openforcefield/openff-toolkit/pull/2273): `Topology.from_pdb` supports any residue in the CCD, user-defined residue libraries via `residue_library`, graph-matched residue definitions via `additional_definitions`, and PDBx/mmCIF files via the `format` argument. Many restrictions previously documented for `unique_molecules` have been lifted.
+
+### Improved documentation and warnings
+
+- [PR #2273](https://github.com/openforcefield/openff-toolkit/pull/2273): Adds a guide to loading PDB files and updates the PDB cookbook.
+
 ## 0.19.1
 
 ### Behavior changes
