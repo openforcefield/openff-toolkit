@@ -12,7 +12,7 @@ from openff.toolkit.topology.pdb.chem import PEPTIDE_BOND
 from openff.toolkit.topology.pdb.exceptions import PdbResidueMatchError
 from openff.toolkit.topology.pdb.residue import BondDefinition, ResidueDefinition
 
-from .utils import get_test_data_path
+from .utils import get_test_data_path, load_json_topology
 
 
 @pytest.mark.slow
@@ -215,8 +215,8 @@ def test_3ip9_loads_with_augmented_resdb(tmp_ccd_cache: CcdCache):
     )
     assert "DYE" in [res.identifier[3] for res in pablo_top.molecule(0).residues]
 
-    legacy_top = Topology.from_json(
-        get_test_data_path("prepared_pdbs/3ip9_dye_solvated.json").read_text(),
+    legacy_top = load_json_topology(
+        get_test_data_path("prepared_pdbs/3ip9_dye_solvated.topology.json.gz"),
     )
 
     assert pablo_top.n_molecules == legacy_top.n_molecules
@@ -284,8 +284,8 @@ def test_3ip9_loads_via_conects(tmp_ccd_cache: CcdCache):
     )
     assert "DYE" in [res.identifier[3] for res in pablo_top.molecule(0).residues]
 
-    legacy_top = Topology.from_json(
-        get_test_data_path("prepared_pdbs/3ip9_dye_solvated.json").read_text(),
+    legacy_top = load_json_topology(
+        get_test_data_path("prepared_pdbs/3ip9_dye_solvated.topology.json.gz"),
     )
 
     assert pablo_top.n_molecules == legacy_top.n_molecules
@@ -391,7 +391,7 @@ def test_3ip9_trimmed_loads_via_conects_like_legacy(tmp_ccd_cache: CcdCache):
     )
     assert "DYE" in [res.identifier[3] for res in pablo_top.molecule(0).residues]
 
-    legacy_top = Topology.from_json(path.with_suffix(".topology.json").read_text())
+    legacy_top = load_json_topology(path.with_suffix(".topology.json.gz"))
 
     assert pablo_top.n_molecules == legacy_top.n_molecules
     for pablo_mol, legacy_mol in zip(pablo_top.molecules, legacy_top.molecules):
@@ -1095,8 +1095,8 @@ def test_1csa_maestro_loads(tmp_ccd_cache: CcdCache):
         get_test_data_path("prepared_pdbs/1csa_maestro.pdb"),
         residue_library=tmp_ccd_cache,
     )
-    json_top_peptide_only = Topology.from_json(
-        get_test_data_path("1CSA.topology.json").read_text(),
+    json_top_peptide_only = load_json_topology(
+        get_test_data_path("1CSA.topology.json.gz"),
     )
     for maestro_mol, json_mol in zip(
         maestro_top.molecules,
@@ -1115,8 +1115,8 @@ def test_1csa_maestro_waterfirst_loads(tmp_ccd_cache: CcdCache):
         get_test_data_path("prepared_pdbs/1csa_maestro_waterfirst.pdb"),
         residue_library=tmp_ccd_cache,
     )
-    json_top_peptide_only = Topology.from_json(
-        get_test_data_path("1CSA.topology.json").read_text(),
+    json_top_peptide_only = load_json_topology(
+        get_test_data_path("1CSA.topology.json.gz"),
     )
 
     json_peptide = json_top_peptide_only.molecule(0)

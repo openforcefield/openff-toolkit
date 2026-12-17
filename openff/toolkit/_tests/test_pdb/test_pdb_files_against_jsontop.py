@@ -9,69 +9,69 @@ from openff.toolkit.topology.pdb._utils import sort_tuple
 from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
 from openff.toolkit.topology.pdb.residue import ResidueDefinition
 
-from .utils import get_test_data_path
+from .utils import get_test_data_path, load_json_topology
 
 FAST_PDBS: list[tuple[str, str, list[ResidueDefinition]]] = [
     (
         "prepared_pdbs/2MUM_neutralized.pdb",
-        "prepared_pdbs/2MUM_neutralized.json",
+        "prepared_pdbs/2MUM_neutralized.topology.json.gz",
         [],
     ),
     (
         "prepared_pdbs/2MUM_dryrun.pdb",
-        "prepared_pdbs/2MUM_dryrun.json",
+        "prepared_pdbs/2MUM_dryrun.topology.json.gz",
         [],
     ),
     (
         "prepared_pdbs/2MUM_dryrun.pdb",
-        "prepared_pdbs/2MUM_neutralized.json",
+        "prepared_pdbs/2MUM_neutralized.topology.json.gz",
         [],
     ),
     (
         "prepared_pdbs/2MUM_neutralized.pdb",
-        "prepared_pdbs/2MUM_dryrun.json",
+        "prepared_pdbs/2MUM_dryrun.topology.json.gz",
         [],
     ),
     (
         "prepared_pdbs/2MUM_blowup.pdb",
-        "prepared_pdbs/2MUM_neutralized.json",
+        "prepared_pdbs/2MUM_neutralized.topology.json.gz",
         [],
     ),
     (
         "prepared_pdbs/3h34_prepared.pdb",
-        "prepared_pdbs/3h34_prepared.json",
+        "prepared_pdbs/3h34_prepared.topology.json.gz",
         [],
     ),
     (
         "1A4T.pdb",
-        "1A4T.json",
+        "1A4T.topology.json.gz",
         [],
     ),
     (
         "1A4T.cif",
-        "1A4T.json",
+        "1A4T.topology.json.gz",
         [],
     ),
     (
         "prepared_pdbs/1a4t_samechain.pdb",
-        "1A4T.json",
+        "1A4T.topology.json.gz",
         [],
     ),
     (
         "1CSA.pdb",
-        "1CSA.topology.json",
+        "1CSA.topology.json.gz",
         [],
     ),
 ]
 SLOW_PDBS: list[tuple[str, str, list[ResidueDefinition]]] = [
     (
         "prepared_pdbs/5eil_fixed.pdb",
-        "prepared_pdbs/5eil_fixed.json",
+        "prepared_pdbs/5eil_fixed.topology.json.gz",
         [],
     ),
     (
         "5ap1_prepared.pdb",
-        "5ap1_prepared.json",
+        "5ap1_prepared.topology.json.gz",
         [
             ResidueDefinition.anon_from_smiles(
                 "O=C([O-])Cn1cc(cn1)c2ccc(cc2OCC#N)Nc3ccc(c(n3)NC4CCCCC4)C#N",
@@ -106,14 +106,13 @@ def test_extended_atom_residue_numbering(
     tmp_ccd_cache.auto_download = True
 
     pdbfile = path_stem.with_suffix(".pdb")
-    jsontopfile = path_stem.with_suffix(".json")
+    jsontopfile = path_stem.with_suffix(".topology.json.gz")
 
     pablo_top = Topology.from_pdb(
         get_test_data_path(pdbfile),
         residue_library=tmp_ccd_cache,
     )
-    jsontop_top = Topology.from_json(get_test_data_path(jsontopfile).read_text())
-
+    jsontop_top = load_json_topology(get_test_data_path(jsontopfile))
     topology_identical_to_jsontop(pablo_top, jsontop_top)
 
 
@@ -146,7 +145,7 @@ def test_topology_identical_to_jsontop_slow(
         additional_definitions=additional_definitions,
         residue_library=tmp_ccd_cache,
     )
-    jsontop_top = Topology.from_json(get_test_data_path(jsontopfile).read_text())
+    jsontop_top = load_json_topology(get_test_data_path(jsontopfile))
 
     topology_identical_to_jsontop(
         pablo_top,
@@ -210,7 +209,7 @@ SKIP_POLYMERS = [
         for file in dir.iterdir()
         if (
             file.suffix.endswith(".pdb")
-            and file.with_suffix(".topology.json").exists()
+            and file.with_suffix(".topology.json.gz").exists()
             and file.with_suffix(".monomers.smiles.json").exists()
         )
     ],
@@ -221,7 +220,7 @@ def test_polymers_smiles(
     tmp_ccd_cache: CcdCache,
     recwarn: pytest.WarningsRecorder,
 ):
-    jsontopfile: Path = pdbfile.with_suffix(".topology.json")
+    jsontopfile: Path = pdbfile.with_suffix(".topology.json.gz")
     monomersfile: Path = pdbfile.with_suffix(".monomers.smiles.json")
     all_smiles = [
         (key, smiles) for key, smiles_list in json.loads(monomersfile.read_text()).items() for smiles in smiles_list
@@ -245,7 +244,7 @@ def polymers(
     residue_library: Mapping[str, Sequence[ResidueDefinition]],
     recwarn: pytest.WarningsRecorder,
 ):
-    jsontop_top = Topology.from_json(get_test_data_path(jsontopfile).read_text())
+    jsontop_top = load_json_topology(get_test_data_path(jsontopfile))
     pablo_top = Topology.from_pdb(
         get_test_data_path(pdbfile),
         additional_definitions=additional_definitions,

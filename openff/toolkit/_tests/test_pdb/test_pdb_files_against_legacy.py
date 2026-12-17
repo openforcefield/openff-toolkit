@@ -13,7 +13,7 @@ from openff.toolkit.topology.pdb._utils import sort_tuple
 from openff.toolkit.topology.pdb.ccd._ccdcache import CcdCache
 from openff.toolkit.topology.pdb.residue import ResidueDefinition
 
-from .utils import get_test_data_path
+from .utils import get_test_data_path, load_json_topology
 
 FAST_PDBS: list[tuple[str, list[ResidueDefinition]]] = [
     (
@@ -109,7 +109,7 @@ def connectivity_and_atom_order_and_net_residue_charge_and_metadata_matches_lega
 ):
     pdb_filename = get_test_data_path(pdbfile)
 
-    legacy_top: Topology = Topology.from_json(pdb_filename.with_suffix(".topology.json").read_text())
+    legacy_top: Topology = load_json_topology(pdb_filename.with_suffix(".topology.json.gz"))
 
     pablo_top = Topology.from_pdb(
         pdb_filename,
