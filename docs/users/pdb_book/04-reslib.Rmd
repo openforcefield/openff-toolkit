@@ -6,9 +6,9 @@ import os
 os.chdir('structures/')
 ```
 
-Unlike all other PDB loading tools we know about, Pablo exposes its library of known residues to the user for inspection, modification, and even replacement at runtime. This can be done with the [`residue_library`] argument to [`Topology.from_pdb`]. `residue_library` takes a mapping from residue IDs to a list of residue definitions (see [](#chapter:resdef)). All of these definitions are matched against any residue with that ID, and all that do match must have consistent chemistry --- Pablo would rather raise an error than provide ambiguous chemistry.
+Unlike all other PDB loading tools we know about, Pablo exposes its library of known residues to the user for inspection, modification, and even replacement at runtime. This can be done with the [`residue_library`] argument to [`Topology.from_pdb`]. `residue_library` takes a mapping from residue names to a list of residue definitions (see [](#chapter:resdef)). All of these definitions are matched against any residue with that name, and all that do match must have consistent chemistry --- Pablo would rather raise an error than provide ambiguous chemistry.
 
-The fact that a residue library admits multiple residue definitions for each name allows alternate protonation states and even resonance forms to be included in a residue library. Matches are considered chemically consistent if they have identical elements, connectivity, and net formal charge, so if multiple resonance forms match and are chemically consistent then the first one is used. Only a few residues have alternative protonation states in the default library, so the user will often need to augment it --- thankfully, this is [easy](#protonation-states).
+The fact that a residue library admits multiple residue definitions for each name allows alternate protonation states and even resonance forms to be included in a residue library. Matches are considered chemically consistent if they have identical elements, connectivity, and net formal charge, so if multiple resonance forms match and are chemically consistent then the first one is used. Only a relative few residues have alternative protonation states in the default library, so the user will often need to augment it --- thankfully, this is [easy](#protonation-states).
 
 ## The default residue library: `STD_CCD_CACHE`
 

@@ -1,6 +1,6 @@
 # The Pablo Book - Advanced usage of `Topology.from_pdb`
 
-Pablo is our code-name for the logic behind the `Topology.from_pdb` method. Pablo is designed to acheive the following goals:
+Pablo is our code-name for the logic behind the `Topology.from_pdb` method. Pablo is designed to achieve the following goals:
 
 - Never infer chemistry from coordinates, so that strained conformations
   are accepted (stereochemistry is the exception)
