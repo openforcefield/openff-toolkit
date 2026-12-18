@@ -55,6 +55,7 @@ from openff.toolkit.utils.exceptions import (
     MissingUniqueMoleculesError,
     MoleculeNotInTopologyError,
     NotBondedError,
+    SolvationError,
     VirtualSitesUnsupportedError,
     WrongShapeError,
 )
@@ -88,8 +89,56 @@ _DISTANCE_UNITS = set(
             "meter",
             "fermi",
         ]
-    ]
+    ],
 )
+
+UNIT_CUBE = np.asarray(
+    [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+    ],
+)
+"""A regular square prism with image distance 1.0 and volume 1.0.
+
+A cubic box is very simple and easy to visualize, but wastes substantial space
+and computational time. A rhombic dodecahedron that provides the same separation
+between solutes has only about 71% the volume, and therefore requires simulation
+of much less solvent.
+"""
+
+RHOMBIC_DODECAHEDRON = np.array(
+    [
+        [1.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.5, 0.5, np.sqrt(2.0) / 2.0],
+    ],
+)
+"""
+Rhombic dodecahedron with square XY plane cross section, image distance 1.0, and volume ~0.71.
+
+The rhombic dodecahedron is the most space-efficient triclinic box for a
+spherical solute, or equivalently for a solute whose rotations sweep out a
+sphere. Its volume is $\\frac{1}{2}\\sqrt{2}$. A square intersection with the
+XY plane allows the first two box vectors to be parallel to the x- and y-axes
+respectively, which is simple to visualize and appropriate for soluble systems.
+"""
+
+RHOMBIC_DODECAHEDRON_XYHEX = np.array(
+    [
+        [1.0, 0.0, 0.0],
+        [0.5, np.sqrt(3.0) / 2.0, 0.0],
+        [0.5, np.sqrt(3.0) / 6.0, np.sqrt(6.0) / 3.0],
+    ],
+)
+"""
+A rhombic dodecahedron with hexagonal XY cross section, image distance 1.0, and volume ~0.71.
+
+The rhombic dodecahedron is the most space-efficient triclinic box for a
+spherical solute, or equivalently for a solute whose rotations sweep out a
+sphere. A hexagonal intersection with the XY plane is convenient for membrane
+simulations as it optimally tiles the plane.
+"""
 
 
 class _TransformedDict(MutableMapping):
@@ -474,7 +523,7 @@ class Topology(Serializable):
             raise InvalidAromaticityModelError(
                 "Mismatch in aromaticity models. Trying to add a Topology with aromaticity model "
                 f"{other.aromaticity_model} to a Topology with aromaticity model "
-                f"{self.aromaticity_model}"
+                f"{self.aromaticity_model}",
             )
 
         self._cached_chemically_identical_molecules = None
@@ -589,7 +638,7 @@ class Topology(Serializable):
         if aromaticity_model not in ALLOWED_AROMATICITY_MODELS:
             raise InvalidAromaticityModelError(
                 f"Read aromaticity model {aromaticity_model} which is not in the set of allowed aromaticity models:  "
-                f"{ALLOWED_AROMATICITY_MODELS}."
+                f"{ALLOWED_AROMATICITY_MODELS}.",
             )
 
         self._aromaticity_model = aromaticity_model
@@ -663,11 +712,11 @@ class Topology(Serializable):
         """
         if is_periodic is True and self.box_vectors is None:
             raise InvalidPeriodicityError(
-                "Cannot set is_periodic to True without box vectors. Set box vectors directly instead."
+                "Cannot set is_periodic to True without box vectors. Set box vectors directly instead.",
             )
         if is_periodic is False and self.box_vectors is not None:
             raise InvalidPeriodicityError(
-                "Cannot set is_periodic to False while box vectors are stored. First set box_vectors to None."
+                "Cannot set is_periodic to False while box vectors are stored. First set box_vectors to None.",
             )
 
     @property
@@ -1066,7 +1115,9 @@ class Topology(Serializable):
                         topology_atom_indices.append(self.atom_index(atom))  # type: ignore[arg-type]
 
                     environment_match = Topology._ChemicalEnvironmentMatch(
-                        tuple(match), unique_mol, tuple(topology_atom_indices)
+                        tuple(match),
+                        unique_mol,
+                        tuple(topology_atom_indices),
                     )
 
                     matches.append(environment_match)
@@ -1308,7 +1359,7 @@ class Topology(Serializable):
                 raise VirtualSitesUnsupportedError(
                     f"Atom {atom} has element None and is probably a virtual site. Virtual sites "
                     "cannot be stored in `Topology` objects but can be stored in `Interchange` "
-                    "objects produced by `ForceField`s with virtual site parameters."
+                    "objects produced by `ForceField`s with virtual site parameters.",
                 )
             omm_topology_G.add_node(
                 atom.index,
@@ -1393,7 +1444,7 @@ class Topology(Serializable):
         if unique_molecules is None:
             raise MissingUniqueMoleculesError(
                 "Topology.from_openmm requires a list of Molecule objects "
-                "passed as unique_molecules, but None was passed."
+                "passed as unique_molecules, but None was passed.",
             )
 
         # Convert all unique mols to graphs
@@ -1444,7 +1495,7 @@ class Topology(Serializable):
                             unq_mol_G,
                             mapping.items(),  # type: ignore[union-attr]
                             omm_mol_G,
-                        )
+                        ),
                     )
                     match_found = True
                     break
@@ -1489,7 +1540,7 @@ class Topology(Serializable):
             omm_mol_G,
         ) in topology_molecules_to_add:
             local_top_to_ref_index = dict(
-                [(top_index - first_index, ref_index) for top_index, ref_index in top_to_ref_index]
+                [(top_index - first_index, ref_index) for top_index, ref_index in top_to_ref_index],
             )
             unq_mol = graph_to_unq_mol[unq_mol_G]
             remapped_mol = unq_mol.remap(local_top_to_ref_index, current_to_new=False)
@@ -1697,7 +1748,7 @@ class Topology(Serializable):
         pdb = PDBFile(file_path)
 
         substructure_file_path = get_data_file_path(
-            "proteins/aa_residues_substructures_explicit_bond_orders_with_caps_explicit_connectivity.json"
+            "proteins/aa_residues_substructures_explicit_bond_orders_with_caps_explicit_connectivity.json",
         )
 
         with open(substructure_file_path) as subfile:
@@ -1915,7 +1966,7 @@ class Topology(Serializable):
                 else:
                     raise RuntimeError(
                         "Unexpected bond type found while iterating over Topology.bonds."
-                        f"Found {type(bond)}, allowed are Bond and _SimpleBond."
+                        f"Found {type(bond)}, allowed are Bond and _SimpleBond.",
                     )
 
                 omm_topology.addBond(
@@ -2106,7 +2157,7 @@ class Topology(Serializable):
         array = Quantity(np.asarray(array.to(unit.nanometer).magnitude), unit.nanometer)
         if array.shape != (self.n_atoms, 3):  # type: ignore[attr-defined]
             raise WrongShapeError(
-                f"Array has shape {array.shape} but should have shape {self.n_atoms, 3}"  # type: ignore[attr-defined]
+                f"Array has shape {array.shape} but should have shape {self.n_atoms, 3}",  # type: ignore[attr-defined]
             )
 
         start = 0
@@ -2117,6 +2168,250 @@ class Topology(Serializable):
             else:
                 molecule.conformers[0:1] = [array[start:stop]]  # type: ignore[index]
             start = stop
+
+    @requires_package("openmmforcefields")
+    def solvate(
+        self,
+        salt_conc: Quantity = Quantity(0.0, "mole/liter"),
+        positive_ion: Molecule = Molecule.from_smiles("[Na+]"),
+        negative_ion: Molecule = Molecule.from_smiles("[Cl-]"),
+    ) -> None:
+        """Solvate the topology in water using the set box vectors.
+
+        Modifies the topology in place. Counterions will be added to neutralize
+        the formal charge of the solute. Additional ions can be added by setting
+        the ``salt_conc`` argument. Ion numbers are computed with SLTCAP using
+        the Machado-Pantano formalism. See examples for ways to specify a box.
+
+        Parameters
+        ==========
+        salt_conc
+            The concentration of electrolyte to include in the solvation.
+            Default is to merely neutralise the solute.
+        positive_ion
+            Positive ion of the electrolyte. Must be a monovalent, monoatomic
+            cation supported by Sage 2.3.0.
+        negative_ion
+            Negative ion of the electrolyte. Must be a monovalent, monoatomic
+            anion supported by Sage 2.3.0.
+
+        Examples
+        ========
+
+        Load a solute and box from a PDB file, then solvate it with 100 mM
+        saline:
+        >>> top = Topology.from_pdb("pdb_file_name.pdb")
+        >>> top.solvate(salt_conc=Quantity(0.1, "molar"))
+
+        Generate a dodecahedral box with 2 nm padding, neutralize, and
+        solvate in water:
+        >>> top.box_vectors = RHOMBIC_DODECAHEDRON * (top.bounding_sphere_diameter() + 2 * units.nm)
+        >>> top.solvate()
+        """
+        from openmmforcefields.generators.template_generators import SMIRNOFFTemplateGenerator
+
+        # Check inputs are valid and give clear errors
+        if self.box_vectors is None:
+            raise SolvationError("Cannot solvate a topology without box vectors")
+        positions = self.get_positions()
+        if positions is None:
+            raise SolvationError("Cannot solvate a topology without positions")
+        solute_charge = float(sum(atom.formal_charge.m_as("elementary_charge") for atom in self.atoms))
+
+        if isinstance(positive_ion, str):
+            if positive_ion.startswith("[") and positive_ion.endswith("]"):
+                positive_ion = Molecule.from_smiles(positive_ion)
+            else:
+                positive_ion = Molecule.from_smiles(f"[{positive_ion}]")
+        if isinstance(negative_ion, str):
+            if negative_ion.startswith("[") and negative_ion.endswith("]"):
+                negative_ion = Molecule.from_smiles(negative_ion)
+            else:
+                negative_ion = Molecule.from_smiles(f"[{negative_ion}]")
+        if (
+            not isinstance(positive_ion, Molecule)
+            or positive_ion.n_atoms != 1
+            or sum(atom.formal_charge.m_as("elementary_charge") for atom in positive_ion.atoms) != 1
+        ):
+            raise SolvationError("positive_ion must be a monoatomic cation with charge +1")
+        if (
+            not isinstance(negative_ion, Molecule)
+            or negative_ion.n_atoms != 1
+            or sum(atom.formal_charge.m_as("elementary_charge") for atom in negative_ion.atoms) != -1
+        ):
+            raise SolvationError("negative_ion must be a monoatomic anion with charge -1")
+
+        water = Molecule.from_smiles("O")
+
+        # Construct an OpenFF topology fully solvated with water
+        modeller = openmm.app.Modeller(
+            self.to_openmm(),
+            positions.to_openmm(),
+        )
+        ommff = openmm.app.ForceField("amber/tip3p_standard.xml")
+        smirnoff = SMIRNOFFTemplateGenerator(
+            forcefield="openff-2.3.0.offxml",
+            molecules=[mol for mol in self.unique_molecules if mol != water],
+        )
+        ommff.registerTemplateGenerator(smirnoff.generator)
+        modeller.addSolvent(
+            forcefield=ommff,
+            model="tip3p",
+            boxVectors=self.box_vectors.to_openmm(),
+            neutralize=False,
+        )
+        solvated_top = Topology.from_openmm(
+            modeller.topology,
+            unique_molecules={
+                water,
+                positive_ion,
+                negative_ion,
+                *self.unique_molecules,
+            },
+        )
+        positions = Quantity(modeller.positions.value_in_unit(openmm.unit.nanometer), "nm")
+        solvated_top.set_positions(positions)
+
+        # Compute SLTCAP
+        # Follows the formalism of Machado and Pantano, 2020
+        # https://doi.org/10.1021/acs.jctc.9b00953
+        n_waters = len([mol for mol in solvated_top.molecules if mol == water])
+        q = solute_charge
+        n_0 = n_waters * salt_conc.m_as("mole/liter") / 56  # eq 4
+        eq_3_term_1 = float(np.sqrt(n_0**2 + (q / 2) ** 2))
+        n_cation = round(eq_3_term_1 - q / 2)  # eq 3
+        n_anion = round(eq_3_term_1 + q / 2)  # eq 3
+
+        # Choose waters to replace with ions
+        added_water_indices = np.arange(self.n_molecules, solvated_top.n_molecules)
+        rng = np.random.default_rng()
+        ion_water_indices = set(
+            rng.choice(
+                added_water_indices,
+                n_cation + n_anion,
+                replace=False,
+            ),
+        )
+        cation_water_indices = set(rng.choice(list(ion_water_indices), n_cation, replace=False))
+
+        # Add solvent to self
+        cations = []
+        anions = []
+        for i in added_water_indices:
+            this_water = solvated_top.molecule(i)
+            this_water_com = np.average(
+                this_water.conformers[0],
+                axis=0,
+                keepdims=True,
+                weights=[atom.mass.m_as("Da") for atom in this_water.atoms],
+            )
+            if i in cation_water_indices:
+                this_cation = Molecule(positive_ion)
+                this_cation.clear_conformers()
+                this_cation.add_conformer(this_water_com)
+                cations.append(this_cation)
+            elif i in ion_water_indices:
+                this_anion = Molecule(negative_ion)
+                this_anion.clear_conformers()
+                this_anion.add_conformer(this_water_com)
+                anions.append(this_anion)
+            else:
+                self.add_molecule(this_water)
+        for cation in cations:
+            self.add_molecule(cation)
+        for anion in anions:
+            self.add_molecule(anion)
+
+    def bounding_sphere_diameter(self) -> Quantity:
+        """Compute the diameter of the minimum enclosing sphere of all atoms.
+
+        Periodic boundary conditions are not considered. Uses Welzl's
+        algorithm, with a ConvexHull pre-filter when scipy is available.
+
+        Returns
+        =======
+        Quantity
+            Diameter of the minimum bounding sphere, in nanometers.
+
+        Raises
+        ======
+        ValueError
+            If the topology has no positions.
+        """
+
+        def _sphere_from_2(p1: NDArray, p2: NDArray) -> tuple[NDArray, float]:
+            return (p1 + p2) / 2, float(np.linalg.norm(p1 - p2)) / 2
+
+        def _sphere_from_3(p1: NDArray, p2: NDArray, p3: NDArray) -> tuple[NDArray, float]:
+            a, b = p2 - p1, p3 - p1
+            aa = float(np.dot(a, a))
+            ab = float(np.dot(a, b))
+            bb = float(np.dot(b, b))
+            det = aa * bb - ab * ab
+            if abs(det) < 1e-14:
+                pairs = [(p1, p2), (p1, p3), (p2, p3)]
+                dists = [float(np.linalg.norm(q - s)) for q, s in pairs]
+                return _sphere_from_2(*pairs[int(np.argmax(dists))])
+            alpha = bb * (aa - ab) / (2 * det)
+            beta = aa * (bb - ab) / (2 * det)
+            center = p1 + alpha * a + beta * b
+            return center, float(np.linalg.norm(center - p1))
+
+        def _sphere_from_4(p1: NDArray, p2: NDArray, p3: NDArray, p4: NDArray) -> tuple[NDArray, float]:
+            A = np.array([p2 - p1, p3 - p1, p4 - p1])
+            b = np.array(
+                [
+                    np.dot(p2, p2) - np.dot(p1, p1),
+                    np.dot(p3, p3) - np.dot(p1, p1),
+                    np.dot(p4, p4) - np.dot(p1, p1),
+                ]
+            )
+            center = 0.5 * np.linalg.solve(A, b)
+            return center, float(np.linalg.norm(center - p1))
+
+        def _welzl(pts: NDArray) -> float:
+            rng = np.random.default_rng()
+            pts = pts[rng.permutation(len(pts))]
+            eps = 1e-10
+            c: NDArray = pts[0].copy()
+            r: float = 0.0
+            for i in range(1, len(pts)):
+                if np.linalg.norm(pts[i] - c) <= r + eps:
+                    continue
+                c, r = pts[i].copy(), 0.0
+                for j in range(i):
+                    if np.linalg.norm(pts[j] - c) <= r + eps:
+                        continue
+                    c, r = _sphere_from_2(pts[i], pts[j])
+                    for k in range(j):
+                        if np.linalg.norm(pts[k] - c) <= r + eps:
+                            continue
+                        c, r = _sphere_from_3(pts[i], pts[j], pts[k])
+                        for h in range(k):
+                            if np.linalg.norm(pts[h] - c) <= r + eps:
+                                continue
+                            c, r = _sphere_from_4(pts[i], pts[j], pts[k], pts[h])
+            return r
+
+        positions = self.get_positions()
+        if positions is None:
+            raise MissingConformersError("Cannot compute bounding sphere without positions")
+
+        pts = np.asarray(positions.m_as(unit.nanometer))
+        if len(pts) == 0:
+            return Quantity(0.0, unit.nanometer)
+
+        try:
+            from scipy.spatial import ConvexHull, QhullError
+
+            try:
+                pts = pts[ConvexHull(pts).vertices]
+            except QhullError:
+                pass
+        except ImportError:
+            pass
+
+        return Quantity(2 * _welzl(pts), unit.nanometer)
 
     @classmethod
     @requires_package("mdtraj")
@@ -2216,7 +2511,7 @@ class Topology(Serializable):
             atomj = j
         else:
             raise ValueError(
-                f"Invalid input passed to is_bonded(). Expected ints or `Atom`s, got {type(i)} and {type(j)}"
+                f"Invalid input passed to is_bonded(). Expected ints or `Atom`s, got {type(i)} and {type(j)}",
             )
 
         for bond in atomi.bonds:
@@ -2264,13 +2559,13 @@ class Topology(Serializable):
         if not isinstance(atom_topology_index, int):
             raise ValueError(
                 "Argument passed to `Topology.atom` must be an int. "
-                f"Given argument of type {type(atom_topology_index)}."
+                f"Given argument of type {type(atom_topology_index)}.",
             )
 
         if not (0 <= atom_topology_index < self.n_atoms):
             raise AtomNotInTopologyError(
                 f"No atom with index {atom_topology_index} exists in this topology, "
-                f"which contains {self.n_atoms} atoms."
+                f"which contains {self.n_atoms} atoms.",
             )
 
         this_molecule_start_index = 0
@@ -2285,7 +2580,7 @@ class Topology(Serializable):
             this_molecule_start_index += molecule.n_atoms
 
         raise AtomNotInTopologyError(
-            f"No atom with index {atom_topology_index} exists in this topology, which contains {self.n_atoms} atoms."
+            f"No atom with index {atom_topology_index} exists in this topology, which contains {self.n_atoms} atoms.",
         )
 
         # Potentially more computationally efficient lookup ( O(largest_molecule_natoms)? )
@@ -2316,13 +2611,13 @@ class Topology(Serializable):
         if not isinstance(bond_topology_index, int):
             raise ValueError(
                 "Argument passed to `Topology.bond` must be an int. "
-                f"Given argument of type {type(bond_topology_index)}."
+                f"Given argument of type {type(bond_topology_index)}.",
             )
 
         if not (0 <= bond_topology_index < self.n_bonds):
             raise BondNotInTopologyError(
                 f"No bond with index {bond_topology_index} exists in this topology, "
-                f"which contains {self.n_bonds} bonds."
+                f"which contains {self.n_bonds} bonds.",
             )
 
         this_molecule_start_index = 0
@@ -2400,12 +2695,12 @@ class Topology(Serializable):
             if isinstance(existing_distance, Quantity) and distance is True:
                 raise ConstraintExsistsError(
                     f"Atoms ({iatom},{jatom}) already constrained with distance {existing_distance} "
-                    "but attempting to override with unspecified distance"
+                    "but attempting to override with unspecified distance",
                 )
             if (existing_distance is True) and (distance is True):
                 raise ConstraintExsistsError(
                     f"Atoms ({iatom},{jatom}) already constrained with unspecified distance "
-                    "but attempting to override with unspecified distance"
+                    "but attempting to override with unspecified distance",
                 )
             if distance is False:
                 del self._constrained_atom_pairs[(iatom, jatom)]
@@ -2475,12 +2770,12 @@ class Topology(Serializable):
         if ensure_correct_connectivity:
             raise ValueError(
                 "`ensure_correct_connectivity` not (yet) implemented "
-                "(requires passing multi-molecule SDF files to NGLview)"
+                "(requires passing multi-molecule SDF files to NGLview)",
             )
 
         if self.get_positions() is None:
             raise MissingConformersError(
-                "All molecules in this topology must have positions for it to be visualized in a widget."
+                "All molecules in this topology must have positions for it to be visualized in a widget.",
             )
 
         widget = nglview.NGLWidget(
@@ -2553,5 +2848,5 @@ class Topology(Serializable):
             raise AttributeError(
                 f"'{self.__class__.__name__}' object has no attribute '{name}'. If looking for a "
                 "`HierarchyScheme` iterator, not all molecules in this topology have an interator "
-                f"name {name} defined."
+                f"name {name} defined.",
             ) from error

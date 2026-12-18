@@ -764,3 +764,7 @@ class AmbiguousBondChemicalAssignment(OpenFFToolkitException):
 
 class BadMoleculeAssumptionError(OpenFFToolkitException):
     """Exception raised when a molecule violates assumptions made by the OpenFF Toolkit's implementation"""
+
+
+class SolvationError(OpenFFToolkitException):
+    """Error raised when a topology cannot be solvated"""
