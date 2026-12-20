@@ -699,7 +699,7 @@ class TestTopology:
             if "residue_number" in orig_atom.metadata:
                 original = orig_atom.metadata["residue_number"]
                 roundtrip = roundtrip_atom.metadata["residue_number"]
-                assert original == roundtrip
+                assert original == int(roundtrip)
             else:
                 assert roundtrip_atom.metadata["residue_number"] == "0"
 
@@ -716,6 +716,26 @@ class TestTopology:
                 assert original == roundtrip
             else:
                 assert roundtrip_atom.metadata["chain_id"] == "X"
+
+    def test_to_openmm_integer_metadata(self):
+        """Reproduce issue #1722"""
+        molecule = create_water()
+        molecule.generate_conformers(n_conformers=1)
+        for atom in molecule.atoms:
+            atom.metadata.update({"residue_name": "HOH", "residue_number": 5, "chain_id": 2})
+
+        topology = molecule.to_topology()
+        output = StringIO()
+        openmm.app.PDBFile.writeFile(
+            topology.to_openmm(),
+            topology.get_positions().to_openmm(),
+            output,
+            keepIds=True,
+        )
+
+        atom_lines = [line for line in output.getvalue().splitlines() if line.startswith("HETATM")]
+        assert len(atom_lines) == 3
+        assert {(line[21], line[22:26]) for line in atom_lines} == {("2", "   5")}
 
     @requires_rdkit
     def test_from_to_openmm_hierarchy_metadata(self):
