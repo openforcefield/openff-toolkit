@@ -6,6 +6,12 @@ Releases follow the `major.minor.micro` scheme recommended by [PEP440](https://w
 * `minor` increments add features but do not break API compatibility
 * `micro` increments represent bugfix releases or improvements in documentation
 
+## Current development
+
+### Bugfixes
+
+- [PR #2275](https://github.com/openforcefield/openff-toolkit/pull/2275): `Topology.to_openmm` now passes residue numbers and chain IDs to OpenMM as strings, so writing a PDB with `keepIds=True` no longer fails when they are integers. Resolves [Issue #1722](https://github.com/openforcefield/openff-toolkit/issues/1722).
+
 ## 0.19.1
 
 ### Behavior changes
