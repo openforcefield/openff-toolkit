@@ -1,5 +1,6 @@
 import pathlib
 import re
+from itertools import combinations
 
 import numpy
 import pytest
@@ -21,7 +22,8 @@ from openff.toolkit.utils.exceptions import (
 from openff.toolkit.utils.nagl_wrapper import NAGLToolkitWrapper
 from openff.toolkit.utils.openeye_wrapper import OpenEyeToolkitWrapper
 
-_DEFAULT_MODEL = "openff-gnn-am1bcc-0.1.0-rc.3.pt"
+# AshGC v1.0, the model used by openff-2.3.0.offxml
+_DEFAULT_MODEL = "openff-gnn-am1bcc-1.0.0.pt"
 
 try:
     from openff.nagl_models import list_available_nagl_models
@@ -152,6 +154,84 @@ class TestNAGLToolkitWrapper:
                 partial_charge_method=_DEFAULT_MODEL,
                 toolkit_registry=NAGLToolkitWrapper(),
             )
+
+
+def _assign_charges_to_smi(model=_DEFAULT_MODEL, smiles="CCO"):
+    """Quick helper to assign partial charges to a molecule from a SMILES string."""
+    molecule = Molecule.from_smiles(smiles)
+    molecule.assign_partial_charges(model, toolkit_registry=NAGLToolkitWrapper())
+    return molecule.partial_charges.m_as(unit.elementary_charge)
+
+
+@skip_if_missing("openff.nagl")
+class TestNAGLModelCache:
+    @pytest.fixture
+    def loads(self, monkeypatch):
+        """Empty the model cache and yield the list of model file names that GNNModel.load is called with."""
+        from openff.nagl import GNNModel
+
+        calls, load = [], GNNModel.load
+
+        def record(cls, path, **kwargs):
+            calls.append(pathlib.Path(path).name)
+            return load(path, **kwargs)
+
+        NAGLToolkitWrapper._clear_model_cache()
+        monkeypatch.setattr(GNNModel, "load", classmethod(record))
+        yield calls
+        NAGLToolkitWrapper._clear_model_cache()
+
+    def test_model_identity_and_eviction(self, loads, monkeypatch):
+        """Each model gives its own charges, is reused across molecules, and the least recently used is evicted."""
+        a = "openff-gnn-am1bcc-0.0.1-alpha.1.pt"
+        b = "openff-gnn-am1bcc-0.1.0-rc.1.pt"
+        c = _DEFAULT_MODEL
+        steps = [(a, "CCO"), (b, "CCO"), (a, "c1ccccc1O"), (c, "CCO"), (a, "CCO"), (b, "CCO")]
+        with monkeypatch.context() as patch:
+            patch.setattr(NAGLToolkitWrapper, "cache_models", False)
+            expected = {step: _assign_charges_to_smi(*step) for step in dict.fromkeys(steps)}
+
+        for left, right in combinations((a, b, c), 2):
+            assert not numpy.allclose(expected[left, "CCO"], expected[right, "CCO"], atol=1e-6, rtol=0)
+
+        loads.clear()
+        monkeypatch.setattr(NAGLToolkitWrapper, "_model_cache_size", 2)
+        for step in steps:
+            numpy.testing.assert_allclose(_assign_charges_to_smi(*step), expected[step], atol=1e-6, rtol=0, err_msg=str(step))
+        assert loads == [a, b, c, b]
+
+    def test_cache_can_be_disabled(self, loads, monkeypatch):
+        """With cache_models = False, every call loads the model, even when a cached copy exists."""
+        _assign_charges_to_smi()
+        assert loads == [_DEFAULT_MODEL]
+        monkeypatch.setattr(NAGLToolkitWrapper, "cache_models", False)
+        _assign_charges_to_smi()
+        _assign_charges_to_smi()
+        assert loads == [_DEFAULT_MODEL] * 3
+
+    def test_reuse_after_inference_mode(self, loads):
+        """A model first loaded inside torch.inference_mode() is reused outside it without error,
+        guards against a bug where models loaded in inference mode could not be reused outside it."""
+        import torch
+
+        smiles = "CC(=O)Nc1ccc(O)cc1C(=O)OCCN(C)C"
+        with torch.inference_mode():
+            expected = _assign_charges_to_smi(smiles=smiles)
+        numpy.testing.assert_allclose(_assign_charges_to_smi(smiles=smiles), expected, atol=1e-6, rtol=0)
+        assert loads == [_DEFAULT_MODEL]
+
+    def test_cache_separates_default_dtypes(self, loads):
+        """Models loaded under different torch default dtypes are cached separately, not reused across dtypes."""
+        import torch
+
+        previous = torch.get_default_dtype()
+        try:
+            for dtype in (torch.float32, torch.float64, torch.float32):
+                torch.set_default_dtype(dtype)
+                _assign_charges_to_smi()
+        finally:
+            torch.set_default_dtype(previous)
+        assert loads == [_DEFAULT_MODEL] * 2
 
 
 @pytest.mark.skipif(

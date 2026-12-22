@@ -1,5 +1,8 @@
+import collections
+import hashlib
 import importlib
 import pathlib
+import threading
 import warnings
 from typing import TYPE_CHECKING
 
@@ -10,6 +13,8 @@ from openff.toolkit.utils.exceptions import (
 )
 
 if TYPE_CHECKING:
+    from openff.nagl import GNNModel
+
     from openff.toolkit.topology.molecule import FrozenMolecule, Molecule
 
 
@@ -21,7 +26,41 @@ class NAGLToolkitWrapper(ToolkitWrapper):
 
     :external+openff.nagl:doc:`index` computes partial charges directly from the
     molecular graph and independent of conformer coordinates using a Graph
-    Convolutional Network."""
+    Convolutional Network. Loaded models are cached, up to eight per process."""
+
+    #: Keep loaded models in a per-process cache. Set ``NAGLToolkitWrapper.cache_models = False`` to turn caching off
+    #: everywhere (including in ``ForceField.create_interchange``), or set it on one instance to turn it off there.
+    cache_models: bool = True
+    # Loading a model costs hundreds of milliseconds and inference milliseconds, so loaded models are kept in a small
+    # LRU cache shared by all instances, keyed on the SHA-256 of the model file and on torch's default dtype and
+    # device, which loading depends on. A file replaced between hashing and loading could be cached under the old
+    # hash; we accept that race. Cached models are never returned to callers.
+    _model_cache_size = 8
+    _model_cache: "collections.OrderedDict[tuple, GNNModel]" = collections.OrderedDict()
+    _model_cache_lock = threading.Lock()  # held while loading, so concurrent misses load a model once
+
+    @classmethod
+    def _clear_model_cache(cls):
+        with cls._model_cache_lock:
+            cls._model_cache.clear()
+
+    def _load_model(self, model_path: str) -> "GNNModel":
+        """Return the NAGL model stored at ``model_path``, from the cache if ``self.cache_models``."""
+        import torch
+        from openff.nagl import GNNModel
+
+        if not self.cache_models:
+            return GNNModel.load(model_path, eval_mode=True)
+        with open(model_path, "rb") as file:
+            key = (hashlib.file_digest(file, "sha256").hexdigest(), torch.get_default_dtype(), torch.empty(0).device)
+        cache = NAGLToolkitWrapper._model_cache
+        with NAGLToolkitWrapper._model_cache_lock:
+            if key not in cache:
+                cache[key] = GNNModel.load(model_path, eval_mode=True)
+                if len(cache) > self._model_cache_size:
+                    cache.popitem(last=False)
+            cache.move_to_end(key)
+            return cache[key]
 
     _toolkit_name = "OpenFF NAGL"
     _toolkit_installation_instructions = (
@@ -109,7 +148,6 @@ class NAGLToolkitWrapper(ToolkitWrapper):
         ChargeCalculationError
             if the charge method is supported by this toolkit, but fails
         """
-        from openff.nagl import GNNModel
         from openff.nagl_models._dynamic_fetch import get_model
 
         if partial_charge_method == "" or partial_charge_method == "None":
@@ -144,14 +182,17 @@ class NAGLToolkitWrapper(ToolkitWrapper):
 
         model_path = get_model(filename=partial_charge_method, doi=doi, file_hash=file_hash)
 
-        model = GNNModel.load(model_path, eval_mode=True)
-        charges = model.compute_property(
-            molecule,
-            as_numpy=True,
-            readout_name="am1bcc_charges",
-            check_domains=True,
-            error_if_unsupported=True,
-        )
+        import torch
+
+        # no_grad: a model first used inside torch.inference_mode() can then still be used outside it
+        with torch.no_grad():
+            charges = self._load_model(model_path).compute_property(
+                molecule,
+                as_numpy=True,
+                readout_name="am1bcc_charges",
+                check_domains=True,
+                error_if_unsupported=True,
+            )
 
         molecule.partial_charges = Quantity(
             charges.astype(float),
