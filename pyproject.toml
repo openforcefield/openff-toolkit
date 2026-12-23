@@ -105,6 +105,7 @@ module = [
   "rdkit.Chem",
   "rdkit.Chem.Draw",
   "rdkit.DataStructs.cDataStructs",
+  "torch",
 ]
 ignore_missing_imports = true
 

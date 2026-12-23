@@ -6,6 +6,12 @@ Releases follow the `major.minor.micro` scheme recommended by [PEP440](https://w
 * `minor` increments add features but do not break API compatibility
 * `micro` increments represent bugfix releases or improvements in documentation
 
+## Current development
+
+### Behavior changes
+
+- [PR #2272](https://github.com/openforcefield/openff-toolkit/pull/2272): `NAGLToolkitWrapper.assign_partial_charges` now keeps up to 8 loaded NAGL models per process in a least-recently-used cache, keyed on the model file's SHA-256 and torch's default dtype and device, instead of reloading the model on every call. This greatly speeds up charging many molecules, for example `ForceField.create_interchange` in a benchmark loop, at the cost of keeping those models in memory. Set `NAGLToolkitWrapper.cache_models = False` to turn caching off.
+
 ## 0.19.1
 
 ### Behavior changes
