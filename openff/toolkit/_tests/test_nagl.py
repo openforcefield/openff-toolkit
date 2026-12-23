@@ -22,8 +22,7 @@ from openff.toolkit.utils.exceptions import (
 from openff.toolkit.utils.nagl_wrapper import NAGLToolkitWrapper
 from openff.toolkit.utils.openeye_wrapper import OpenEyeToolkitWrapper
 
-# AshGC v1.0, the model used by openff-2.3.0.offxml
-_DEFAULT_MODEL = "openff-gnn-am1bcc-1.0.0.pt"
+_DEFAULT_MODEL = "openff-gnn-am1bcc-0.1.0-rc.3.pt"
 
 try:
     from openff.nagl_models import list_available_nagl_models
