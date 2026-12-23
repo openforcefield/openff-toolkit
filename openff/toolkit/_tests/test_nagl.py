@@ -196,7 +196,9 @@ class TestNAGLModelCache:
         loads.clear()
         monkeypatch.setattr(NAGLToolkitWrapper, "_model_cache_size", 2)
         for step in steps:
-            numpy.testing.assert_allclose(_assign_charges_to_smi(*step), expected[step], atol=1e-6, rtol=0, err_msg=str(step))
+            numpy.testing.assert_allclose(
+                _assign_charges_to_smi(*step), expected[step], atol=1e-6, rtol=0, err_msg=str(step)
+            )
         assert loads == [a, b, c, b]
 
     def test_cache_can_be_disabled(self, loads, monkeypatch):
