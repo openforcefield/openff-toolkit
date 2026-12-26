@@ -1921,6 +1921,36 @@ class TestVirtualSiteHandler:
 
         assert opc["VirtualSites"][0] == parameter
 
+    def test_add_duplicate_parameter_error_message(self):
+        vsite_kwargs = {
+            "smirks": "[#1:1]-[#8X2H2+0:2]-[#1:3]",
+            "name": "LP",
+            "type": "DivalentLonePair",
+            "distance": -0.0106 * unit.nanometers,
+            "outOfPlaneAngle": 0.0 * unit.degrees,
+            "match": "once",
+            "charge_increment": [
+                0.0 * unit.elementary_charge,
+                0.0 * unit.elementary_charge,
+                0.0 * unit.elementary_charge,
+            ],
+        }
+        vsite_handler = VirtualSiteHandler(skip_version_check=True)
+        vsite_handler.add_parameter(vsite_kwargs)
+
+        with pytest.raises(
+            DuplicateParameterError,
+            match=(
+                r"A parameter with type DivalentLonePair, "
+                r"SMIRKS pattern \[#1:1\]-\[#8X2H2\+0:2\]-\[#1:3\], "
+                r"and name LP already exists\."
+            ),
+        ):
+            vsite_handler.add_parameter(vsite_kwargs)
+
+        # Adding a parameter with the same SMIRKS and type but a different name should succeed
+        vsite_handler.add_parameter({**vsite_kwargs, "name": "LP2"})
+
     def test_slice(self, opc):
         assert len(opc["VirtualSites"].parameters[0:1:2]) == 1
 

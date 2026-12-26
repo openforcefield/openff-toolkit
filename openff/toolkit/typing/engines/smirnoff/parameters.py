@@ -1935,6 +1935,9 @@ class ParameterHandler(_ParameterAttributeHandler):
         return None
 
     # TODO: Can we ensure SMIRKS and other parameters remain valid after manipulation?
+    def _duplicate_parameter_error_message(self, parameter: ParameterType) -> str:
+        return f"A parameter SMIRKS pattern {parameter.smirks} already exists."
+
     def add_parameter(
         self,
         parameter_kwargs: dict | None = None,
@@ -2012,7 +2015,7 @@ class ParameterHandler(_ParameterAttributeHandler):
 
         if not allow_duplicate_smirks:
             if self._index_of_parameter(new_parameter) is not None:
-                msg = f"A parameter SMIRKS pattern {new_parameter.smirks} already exists."
+                msg = self._duplicate_parameter_error_message(new_parameter)
                 raise DuplicateParameterError(msg)
 
         before_index, after_index = None, None
@@ -3624,6 +3627,13 @@ class VirtualSiteHandler(_NonbondedHandler):
         self._check_attributes_are_equal(
             other_handler,
             identical_attrs=("exclusion_policy",),
+        )
+
+    def _duplicate_parameter_error_message(self, parameter: ParameterType) -> str:
+        return (
+            f"A parameter with type {parameter.type}, "
+            f"SMIRKS pattern {parameter.smirks}, "
+            f"and name {parameter.name} already exists."
         )
 
     def _index_of_parameter(
