@@ -1792,6 +1792,49 @@ class TestForceField(_ForceFieldFixtures):
         )
         force_field.label_molecules(Molecule.from_smiles("CF").to_topology())
 
+    def test_label_molecules_identical_and_permuted(self):
+        """Test that label_molecules remaps labels accurately across identical and atom-permuted molecules."""
+        water_ohh = Molecule()
+        water_ohh.add_atom(8, 0, False)
+        water_ohh.add_atom(1, 0, False)
+        water_ohh.add_atom(1, 0, False)
+        water_ohh.add_bond(0, 1, 1, False)
+        water_ohh.add_bond(0, 2, 1, False)
+
+        water_hoh = Molecule()
+        water_hoh.add_atom(1, 0, False)
+        water_hoh.add_atom(8, 0, False)
+        water_hoh.add_atom(1, 0, False)
+        water_hoh.add_bond(0, 1, 1, False)
+        water_hoh.add_bond(1, 2, 1, False)
+
+        topology = Topology.from_molecules([water_ohh, water_hoh, water_ohh])
+
+        for ff_name in ("openff-2.3.0.offxml", "tip4p_fb.offxml"):
+            ff = ForceField(ff_name)
+            labels = ff.label_molecules(topology)
+            expected = [
+                ff.label_molecules(water_ohh.to_topology())[0],
+                ff.label_molecules(water_hoh.to_topology())[0],
+                ff.label_molecules(water_ohh.to_topology())[0],
+            ]
+            assert len(labels) == len(expected)
+            for got_mol, exp_mol in zip(labels, expected):
+                assert list(got_mol.keys()) == list(exp_mol.keys())
+                for tag in exp_mol:
+                    assert type(got_mol[tag]) is type(exp_mol[tag])
+                    assert dict(got_mol[tag]) == dict(exp_mol[tag])
+
+            # Ensure mutating one instance's label container does not affect identical copies
+            if "Bonds" in labels[0]:
+                orig_bonds = len(labels[2]["Bonds"])
+                labels[0]["Bonds"].clear()
+                assert len(labels[2]["Bonds"]) == orig_bonds
+            if "VirtualSites" in labels[0]:
+                orig_vs = len(labels[2]["VirtualSites"][(0,)])
+                labels[0]["VirtualSites"][(0,)].clear()
+                assert len(labels[2]["VirtualSites"][(0,)]) == orig_vs
+
     def test_issue_1475(self):
         """Reproduce issue #1475."""
         force_field = ForceField("openff-2.0.0.offxml")

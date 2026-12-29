@@ -5674,21 +5674,16 @@ def _networkx_graph_to_hill_formula(graph: "nx.Graph[int]") -> str:
     return _atom_nums_to_hill_formula(atom_nums)  # type:ignore[arg-type]
 
 
+_SYMBOLS_WITH_DUMMY: dict[int, str] = {0: "X", **SYMBOLS}
+
+
 def _atom_nums_to_hill_formula(atom_nums: list[int]) -> str:
     """
     Given a `Counter` object of atom counts by atomic number, generate the corresponding
     Hill formula. See https://en.wikipedia.org/wiki/Chemical_formula#Hill_system"""
     from collections import Counter
 
-    SYMBOLS_ = deepcopy(SYMBOLS)
-    SYMBOLS_[0] = "X"
-
-    atom_nums = deepcopy(atom_nums)
-    for idx in range(len(atom_nums)):
-        if atom_nums[idx] < 0:
-            atom_nums[idx] = 1
-
-    atom_symbol_counts = Counter(SYMBOLS_[atom_num] for atom_num in atom_nums)
+    atom_symbol_counts = Counter(_SYMBOLS_WITH_DUMMY[1 if atom_num < 0 else atom_num] for atom_num in atom_nums)
 
     formula = []
     # Check for C and H first, to make a correct hill formula
