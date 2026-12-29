@@ -1265,18 +1265,19 @@ class ForceField:
         """
         from openff.toolkit.typing.engines.smirnoff.parameters import VirtualSiteHandler
 
-        # Loop over molecules and label
-        molecule_labels: list[dict[str, dict | ValenceDict | ImproperDict]] = list()
+        # Label each chemically unique molecule once and remap matches to identical copies.
+        molecule_labels: list[dict[str, dict | ValenceDict | ImproperDict]] = [
+            {} for _ in range(topology.n_molecules)
+        ]
 
-        for molecule in topology.molecules:
-            current_molecule_labels: dict[str, dict | ValenceDict | ImproperDict] = dict()
+        for unique_mol_idx, group in topology.identical_molecule_groups.items():
+            unique_mol_topology = topology.molecule(unique_mol_idx).to_topology()
+            unique_molecule_labels: dict[str, dict | ValenceDict | ImproperDict] = {}
+
             for tag, parameter_handler in self._parameter_handlers.items():
-                param_is_list = False
+                param_is_list = type(parameter_handler) is VirtualSiteHandler
 
-                if type(parameter_handler) is VirtualSiteHandler:
-                    param_is_list = True
-
-                matches = parameter_handler.find_matches(molecule.to_topology())
+                matches = parameter_handler.find_matches(unique_mol_topology)
 
                 # Remove the chemical environment matches from the
                 # matched results.
@@ -1298,9 +1299,40 @@ class ForceField:
                     for match in matches:
                         parameter_matches[match] = matches[match].parameter_type
 
-                current_molecule_labels[tag] = parameter_matches
+                unique_molecule_labels[tag] = parameter_matches
 
-            molecule_labels.append(current_molecule_labels)
+            molecule_labels[unique_mol_idx] = unique_molecule_labels
+
+            for mol_instance_idx, atom_map in group:
+                if mol_instance_idx == unique_mol_idx:
+                    continue
+
+                is_identity_map = all(k == v for k, v in atom_map.items())
+                instance_labels: dict[str, dict | ValenceDict | ImproperDict] = {}
+
+                for tag, unique_parameter_matches in unique_molecule_labels.items():
+                    param_is_list = type(self._parameter_handlers[tag]) is VirtualSiteHandler
+                    parameter_matches = unique_parameter_matches.__class__()
+
+                    if is_identity_map:
+                        if param_is_list:
+                            for match, params in unique_parameter_matches.items():
+                                parameter_matches[match] = list(params)
+                        else:
+                            parameter_matches.update(unique_parameter_matches)
+                    else:
+                        if param_is_list:
+                            for match, params in unique_parameter_matches.items():
+                                remapped_match = tuple(atom_map[idx] for idx in match)
+                                parameter_matches[remapped_match] = list(params)
+                        else:
+                            for match, param in unique_parameter_matches.items():
+                                remapped_match = tuple(atom_map[idx] for idx in match)
+                                parameter_matches[remapped_match] = param
+
+                    instance_labels[tag] = parameter_matches
+
+                molecule_labels[mol_instance_idx] = instance_labels
 
         return molecule_labels
 
