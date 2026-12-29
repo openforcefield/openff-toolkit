@@ -6,6 +6,12 @@ Releases follow the `major.minor.micro` scheme recommended by [PEP440](https://w
 * `minor` increments add features but do not break API compatibility
 * `micro` increments represent bugfix releases or improvements in documentation
 
+## Current development
+
+### Bugfixes
+
+- `VirtualSiteHandler.add_parameter` now includes the virtual site type and name in `DuplicateParameterError` messages, in addition to the SMIRKS pattern. Resolves [Issue #2157](https://github.com/openforcefield/openff-toolkit/issues/2157).
+
 ## 0.19.1
 
 ### Behavior changes
