@@ -1266,9 +1266,7 @@ class ForceField:
         from openff.toolkit.typing.engines.smirnoff.parameters import VirtualSiteHandler
 
         # Label each chemically unique molecule once and remap matches to identical copies.
-        molecule_labels: list[dict[str, dict | ValenceDict | ImproperDict]] = [
-            {} for _ in range(topology.n_molecules)
-        ]
+        molecule_labels: list[dict[str, dict | ValenceDict | ImproperDict]] = [{} for _ in range(topology.n_molecules)]
 
         for unique_mol_idx, group in topology.identical_molecule_groups.items():
             unique_mol_topology = topology.molecule(unique_mol_idx).to_topology()

@@ -5683,9 +5683,7 @@ def _atom_nums_to_hill_formula(atom_nums: list[int]) -> str:
     Hill formula. See https://en.wikipedia.org/wiki/Chemical_formula#Hill_system"""
     from collections import Counter
 
-    atom_symbol_counts = Counter(
-        _SYMBOLS_WITH_DUMMY[1 if atom_num < 0 else atom_num] for atom_num in atom_nums
-    )
+    atom_symbol_counts = Counter(_SYMBOLS_WITH_DUMMY[1 if atom_num < 0 else atom_num] for atom_num in atom_nums)
 
     formula = []
     # Check for C and H first, to make a correct hill formula
