@@ -14,9 +14,8 @@ import functools
 from collections.abc import Generator, Iterable
 from typing import TYPE_CHECKING, NoReturn, Union
 
-from openff.units.elements import MASSES, SYMBOLS
-
 from openff.toolkit import unit
+from openff.toolkit.topology._elements import MASSES, SYMBOLS
 from openff.toolkit.topology.molecule import (
     AtomMetadataDict,
     HierarchyElement,

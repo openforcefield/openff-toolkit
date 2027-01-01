@@ -19,9 +19,9 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 from cachetools import LRUCache, cached
 from numpy.typing import NDArray
-from openff.units.elements import SYMBOLS
 
 from openff.toolkit import Quantity, unit
+from openff.toolkit.topology._elements import SYMBOLS
 from openff.toolkit.utils import base_wrapper
 from openff.toolkit.utils.constants import (
     ALLOWED_AROMATICITY_MODELS,
