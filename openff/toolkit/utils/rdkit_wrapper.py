@@ -21,7 +21,6 @@ from cachetools import LRUCache, cached
 from numpy.typing import NDArray
 
 from openff.toolkit import Quantity, unit
-from openff.toolkit.topology._elements import SYMBOLS
 from openff.toolkit.utils import base_wrapper
 from openff.toolkit.utils.constants import (
     ALLOWED_AROMATICITY_MODELS,
@@ -610,6 +609,8 @@ class RDKitToolkitWrapper(base_wrapper.ToolkitWrapper):
 
         from rdkit import Chem
         from rdkit.DataStructs.cDataStructs import CreateFromBinaryText
+
+        from openff.toolkit.topology._elements import SYMBOLS
 
         already_assigned_nodes: set = set()
         # TODO: We currently assume all single and modify a few

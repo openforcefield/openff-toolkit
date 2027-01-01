@@ -25,7 +25,6 @@ import numpy as np
 from cachetools import LRUCache, cached
 
 from openff.toolkit import Quantity, unit
-from openff.toolkit.topology._elements import SYMBOLS
 from openff.toolkit.utils.base_wrapper import (
     ToolkitWrapper,
     _ChargeSettings,
@@ -341,7 +340,10 @@ class OpenEyeToolkitWrapper(ToolkitWrapper):
         oemol
             a new molecule with charges and bond order added
         """
+
         from openeye import oechem
+
+        from openff.toolkit.topology._elements import SYMBOLS
 
         oemol = self._get_connectivity_from_openmm_top(omm_top)
 
