@@ -283,7 +283,7 @@ class ParameterAttribute:
     >>> my_par = MyParameter()
     >>> my_par.attr_quantity = '1.0 * nanometer'
     >>> my_par.attr_quantity
-    <Quantity(1.0, 'nanometer')>
+    Quantity(1.0, "nanometer")
     >>> my_par.attr_quantity = 3.0  # doctest: +ELLIPSIS
     Traceback (most recent call last):
     ...
@@ -476,7 +476,7 @@ class IndexedParameterAttribute(ParameterAttribute):
 
     >>> my_par.length = ['1 * angstrom', 0.5 * unit.nanometer]
     >>> my_par.length[0]
-    <Quantity(1, 'angstrom')>
+    Quantity(1, "angstrom")
 
     Similarly, custom converters work as with ``ParameterAttribute``, but
     they are used to validate each value in the sequence.
@@ -551,7 +551,7 @@ class MappedParameterAttribute(ParameterAttribute):
 
     >>> my_par.length = {1:'1.5 * angstrom', 2: '1.4 * angstrom'}
     >>> my_par.length[1]
-    <Quantity(1.5, 'angstrom')>
+    Quantity(1.5, "angstrom")
 
     Unlike other ParameterAttribute objects, the reference points can do not need ot be
     zero-indexed, non-adjancent, such as interpolating defining a bond parameter for
@@ -559,7 +559,7 @@ class MappedParameterAttribute(ParameterAttribute):
 
     >>> my_par.length = {2:'1.42 * angstrom', 3: '1.35 * angstrom'}
     >>> my_par.length[2]
-    <Quantity(1.42, 'angstrom')>
+    Quantity(1.42, "angstrom")
 
     """
 
@@ -627,7 +627,7 @@ class IndexedMappedParameterAttribute(ParameterAttribute):
 
     >>> my_par.length = [{1:'1 * angstrom'}, {1: 0.5 * unit.nanometer}]
     >>> my_par.length[0]
-    {1: <Quantity(1, 'angstrom')>}
+    {1: Quantity(1, "angstrom")}
 
     Similarly, custom converters work as with ``ParameterAttribute``, but
     they are used to validate each value in the sequence.
@@ -711,7 +711,7 @@ class _ParameterAttributeHandler:
     These are automatically converted to ``Quantity`` objects.
 
     >>> my_par.length
-    <Quantity(1.01, 'angstrom')>
+    Quantity(1.01, "angstrom")
 
     While assigning incompatible units is forbidden.
 
@@ -1624,7 +1624,7 @@ class ParameterType(_ParameterAttributeHandler):
     ...     k=5 * unit.kilocalorie / unit.mole / unit.angstrom**2
     ... )
     >>> my_par.length
-    <Quantity(1.01, 'angstrom')>
+    Quantity(1.01, "angstrom")
     >>> my_par.k = 3.0 * unit.gram  # doctest: +ELLIPSIS
     Traceback (most recent call last):
     ...
