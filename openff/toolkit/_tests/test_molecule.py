@@ -24,7 +24,6 @@ from unittest.mock import Mock
 
 import numpy as np
 import pytest
-from openff.units.elements import MASSES, SYMBOLS
 
 from openff.toolkit import unit
 from openff.toolkit._tests.create_molecules import (
@@ -42,6 +41,7 @@ from openff.toolkit._tests.utils import (
     requires_pkg,
     requires_rdkit,
 )
+from openff.toolkit._topology.elements import MASSES, SYMBOLS
 from openff.toolkit.topology.molecule import (
     Atom,
     Bond,
